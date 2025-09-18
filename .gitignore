@@ -22,3 +22,6 @@ dist-ssr
 *.sln
 *.sw?
 *.env
+firebase.js
+public/firebase-messaging-sw.js
+
