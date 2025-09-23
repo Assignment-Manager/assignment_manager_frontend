@@ -6,8 +6,11 @@ import { AuthContext } from "./AuthContext";
 /**
  * AuthProvider
  * - login({ email, password, remember }) -> { token, user }
- * - logout() -> clears token locally (and optionally requests server logout)
+ * - logout({ notifyServer }) -> clears token locally (optionally notify server)
  * - register(payload) -> returns api response
+ *
+ * Exposes:
+ *  { user, setUser, login, logout, register, loadingAuth }
  */
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -45,7 +48,7 @@ export default function AuthProvider({ children }) {
   };
 
   const logout = async ({ notifyServer = false } = {}) => {
-    // locally clear immediately
+    // clear locally immediately
     setAuthToken(null);
     setUser(null);
 
@@ -60,12 +63,11 @@ export default function AuthProvider({ children }) {
   };
 
   const register = async (payload) => {
-    // let caller handle errors
     const res = await api.post("/auth/register", payload);
     return res.data;
   };
 
-  // Rehydrate on start (if token present, fetch /auth/me)
+  // Rehydrate on start: try localStorage, then sessionStorage; fetch /auth/me to verify
   useEffect(() => {
     let mounted = true;
     const init = async () => {
@@ -74,8 +76,9 @@ export default function AuthProvider({ children }) {
       if (token) {
         api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
         try {
-          const res = await api.get("/auth/me"); // server should return { user }
-          if (mounted) setUser(res.data.user || null);
+          const res = await api.get("/auth/me"); // should return { user }
+          if (!mounted) return;
+          setUser(res.data.user || null);
         } catch (err) {
           console.warn("Token invalid or /auth/me failed, clearing token", err);
           setAuthToken(null);
@@ -84,7 +87,9 @@ export default function AuthProvider({ children }) {
       }
       if (mounted) setLoadingAuth(false);
     };
+
     init();
+
     return () => {
       mounted = false;
     };
