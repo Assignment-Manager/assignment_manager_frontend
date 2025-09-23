@@ -1,6 +1,9 @@
+// src/pages/Register.jsx
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
+
+const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,25}$/;
 
 export default function Register() {
   const { register } = useAuth();
@@ -17,6 +20,20 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
 
+  // helper: compute password rule checks
+  const passwordChecks = (pw = "") => {
+    return {
+      length: pw.length >= 8 && pw.length <= 25,
+      lowercase: /[a-z]/.test(pw),
+      uppercase: /[A-Z]/.test(pw),
+      digit: /\d/.test(pw),
+      special: /[\W_]/.test(pw),
+      full: passwordPattern.test(pw),
+    };
+  };
+
+  const checks = passwordChecks(data.password);
+
   const submit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     setError("");
@@ -28,6 +45,14 @@ export default function Register() {
 
     if (data.password !== data.confirmPassword) {
       setError("Passwords do not match.");
+      return;
+    }
+
+    // validate against pattern
+    if (!passwordPattern.test(data.password)) {
+      setError(
+        "Password must be 8–25 characters and include uppercase, lowercase, a number and a special character."
+      );
       return;
     }
 
@@ -52,11 +77,28 @@ export default function Register() {
     }
   };
 
+  // small UI row for a check item
+  const CheckItem = ({ ok, children }) => (
+    <div className="flex items-center gap-2 text-xs">
+      <span
+        className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-white text-[10px] font-bold ${
+          ok ? "bg-green-500" : "bg-gray-200 text-gray-500"
+        }`}
+        aria-hidden
+      >
+        {ok ? "✓" : "•"}
+      </span>
+      <span className={`text-xs ${ok ? "text-gray-700" : "text-gray-400"}`}>
+        {children}
+      </span>
+    </div>
+  );
+
   return (
     // Use min-height relative to viewport but do NOT use h-screen (App header sits above)
     <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4">
       {/* Card: limit height to avoid overflow of the document */}
-      <div className="w-full max-w-3xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100 max-h-[calc(100vh-7rem)]">
+      <div className="w-full max-w-3xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100 max-h-[calc(100vh-5rem)]">
         <div className="md:flex h-full">
           {/* Left / Brand */}
           <div className="hidden md:flex md:w-1/2 items-center justify-center bg-indigo-600 px-8 py-12">
@@ -103,8 +145,10 @@ export default function Register() {
 
           {/* Form panel: vertical layout so sticky bottom works */}
           <div className="w-full md:w-1/2 p-6 sm:p-8 flex flex-col">
-            {/* scrollable content area (scrolls if needed) */}
-            <div className="overflow-auto pr-2">
+            {/* scrollable content area (scrolls if needed).
+                max-h tuned so sticky footer remains visible on small viewports.
+                Adjust calc(...) if your header/footer sizes differ. */}
+            <div className="overflow-auto pr-2 max-h-[calc(100vh-14rem)]">
               <h2 className="text-2xl md:text-3xl font-bold text-slate-800 mb-2">
                 Create an account
               </h2>
@@ -142,7 +186,7 @@ export default function Register() {
                       }
                       placeholder="Last name"
                       required
-                      className="w-full text-lg rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400"
+                      className="w-full text-lg rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 ml-[2px]"
                     />
                   </div>
                 </div>
@@ -177,6 +221,7 @@ export default function Register() {
                       placeholder="Create a password"
                       required
                       className="w-full text-lg rounded-xl border border-slate-200 px-4 py-3 pr-28 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 ml-[2px]"
+                      aria-describedby="password-requirements"
                     />
                     <button
                       type="button"
@@ -188,6 +233,24 @@ export default function Register() {
                     >
                       {showPassword ? "Hide" : "Show"}
                     </button>
+                  </div>
+
+                  {/* Password requirement checklist (live) */}
+                  <div
+                    id="password-requirements"
+                    className="mt-3 grid grid-cols-1 gap-1 max-w-md"
+                  >
+                    <CheckItem ok={checks.length}>8–25 characters</CheckItem>
+                    <CheckItem ok={checks.lowercase}>
+                      At least one lowercase
+                    </CheckItem>
+                    <CheckItem ok={checks.uppercase}>
+                      At least one uppercase
+                    </CheckItem>
+                    <CheckItem ok={checks.digit}>At least one number</CheckItem>
+                    <CheckItem ok={checks.special}>
+                      At least one special character
+                    </CheckItem>
                   </div>
                 </div>
 
@@ -222,7 +285,7 @@ export default function Register() {
             </div>
 
             {/* Sticky bottom actions — always visible inside card */}
-            <div className="mt-4 sticky bottom-0 bg-white/70 backdrop-blur-sm pt-3 -mx-6 px-6 pb-6 border-t border-slate-100">
+            <div className="mt-4 sticky bottom-0 z-10 bg-white/90 backdrop-blur-sm pt-3 -mx-6 px-6 pb-6 border-t border-slate-100">
               <div className="flex items-center gap-3">
                 <button
                   onClick={submit}

@@ -1,249 +1,63 @@
 // src/pages/EditTask.jsx
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import api from "../api/axios";
 import useAuth from "../hooks/useAuth";
+import useEditTask from "../hooks/useEditTask"; // <- import the hook you created
 
 export default function EditTask() {
   const { user } = useAuth();
-  const { id } = useParams(); // task id
   const navigate = useNavigate();
+  const { id } = useParams(); // <<< add this here
 
-  // form state
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [deadline, setDeadline] = useState("");
-  const [status, setStatus] = useState("Not Started");
+  // pass id into the hook
+  const props = useEditTask(id);
 
-  // users / assignment
-  const [users, setUsers] = useState([]);
-  const [usersLoading, setUsersLoading] = useState(false);
-  // selected user ids set
-  const [selectedUserIds, setSelectedUserIds] = useState(new Set());
-  // track per-user isCompleted state: { [userId]: boolean }
-  const [completedMap, setCompletedMap] = useState({});
-  const [selectAllChecked, setSelectAllChecked] = useState(false);
-  const [search, setSearch] = useState("");
+  const {
+    title,
+    setTitle,
+    description,
+    setDescription,
+    deadline,
+    setDeadline,
+    usersLoading,
+    filtered,
+    selectedUserIds,
+    toggleUser,
+    completedMap,
+    toggleCompletedFlag,
+    selectAllChecked,
+    toggleSelectAll,
+    search,
+    setSearch,
+    fileRef,
+    file,
+    onFileChange,
+    removeFileLocal,
+    existingFileUrl,
+    removeExisting,
+    formatBytes,
+    loading,
+    saving,
+    error,
+    submit,
+  } = props;
 
-  // file
-  const fileRef = useRef(null);
-  const [file, setFile] = useState(null);
-  const [existingFileUrl, setExistingFileUrl] = useState("");
-  const [removeExistingFile, setRemoveExistingFile] = useState(false);
+  const handleCancel = () => navigate("/admin/tasks");
 
-  // loading / saving
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  // fetch users and task
-  useEffect(() => {
-    const fetchAll = async () => {
-      try {
-        setLoading(true);
-
-        // fetch users
-        setUsersLoading(true);
-        const usersRes = await api.get("/auth/all-user");
-        const allUsers = usersRes.data.users || usersRes.data || [];
-        setUsers(allUsers);
-        setUsersLoading(false);
-
-        // fetch task
-        const res = await api.get(`/tasks/${id}`);
-        const t = res.data.task || res.data || null;
-        if (!t) throw new Error("Task not found");
-
-        // prefill fields
-        setTitle(t.title || "");
-        setDescription(t.description || "");
-        setStatus(t.status || (t.isCompleted ? "Completed" : "Not Started"));
-
-        if (t.deadline) {
-          const d = new Date(t.deadline);
-          const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-            .toISOString()
-            .slice(0, 16);
-          setDeadline(local);
-        } else {
-          setDeadline("");
-        }
-
-        // existing file url
-        setExistingFileUrl(t.adminFileUrl || "");
-        setRemoveExistingFile(false);
-
-        // assignedTo may be array of { userId, isCompleted, completedAt }.
-        // userId might be populated object or string.
-        const assigned = Array.isArray(t.assignedTo) ? t.assignedTo : [];
-        const ids = new Set();
-        const completed = {};
-        assigned.forEach((a) => {
-          const uid = a?.userId?._id || a?.userId || a?.user;
-          if (!uid) return;
-          ids.add(String(uid));
-          completed[String(uid)] = !!a.isCompleted;
-        });
-        setSelectedUserIds(ids);
-        setCompletedMap(completed);
-
-        // if all filtered users are selected, set selectAllChecked accordingly later when filtered changes
-      } catch (err) {
-        console.error("Failed to load edit page data", err);
-        setError(
-          err?.response?.data?.message || err.message || "Failed to load data"
-        );
-      } finally {
-        setLoading(false);
-        setUsersLoading(false);
-      }
-    };
-
-    fetchAll();
-  }, [id]);
-
-  // filtered users by search
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter((u) =>
-      `${u.firstname || ""} ${u.lastname || ""} ${u.email || ""}`
-        .toLowerCase()
-        .includes(q)
-    );
-  }, [users, search]);
-
-  // toggle user selection
-  const toggleUser = (id) => {
-    const s = new Set(selectedUserIds);
-    if (s.has(id)) {
-      s.delete(id);
-      // optionally remove completedMap entry
-      setCompletedMap((m) => {
-        const clone = { ...m };
-        delete clone[id];
-        return clone;
-      });
-    } else {
-      s.add(id);
-      setCompletedMap((m) => ({ ...m, [id]: false }));
-    }
-    setSelectedUserIds(s);
-    setSelectAllChecked(false);
-  };
-
-  // toggle completion flag for assigned user
-  const toggleCompletedFlag = (id) => {
-    setCompletedMap((m) => ({ ...m, [id]: !m[id] }));
-  };
-
-  // select / unselect all filtered users
-  const toggleSelectAll = () => {
-    if (selectAllChecked) {
-      setSelectedUserIds(new Set());
-      setSelectAllChecked(false);
-      setCompletedMap({});
-    } else {
-      const ids = new Set(selectedUserIds);
-      const comp = { ...completedMap };
-      filtered.forEach((u) => {
-        const uid = u._id || u.id;
-        ids.add(uid);
-        if (comp[uid] === undefined) comp[uid] = false;
-      });
-      setSelectedUserIds(ids);
-      setCompletedMap(comp);
-      setSelectAllChecked(true);
-    }
-  };
-
-  // file handlers
-  const onFileChange = (e) => {
-    const f = e.target.files?.[0] || null;
-    if (!f) return;
-    const max = 10 * 1024 * 1024;
-    if (f.size > max) {
-      alert("File too large (max 10MB)");
-      return;
-    }
-    setFile(f);
-    // if selecting a new file, we won't remove existing file automatically (but backend should replace it)
-    setRemoveExistingFile(false);
-    e.target.value = "";
-  };
-
-  const removeFileLocal = () => {
-    setFile(null);
-  };
-
-  const removeExisting = () => {
-    setExistingFileUrl("");
-    setRemoveExistingFile(true);
-  };
-
-  // helper format bytes
-  const formatBytes = (bytes) => {
-    if (!bytes) return "";
-    const sizes = ["B", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    const value = bytes / Math.pow(1024, i);
-    return `${value.toFixed(i === 0 ? 0 : 1)} ${sizes[i]}`;
-  };
-
-  // submit handler
-  const submit = async (e) => {
+  const handleSubmit = async (e) => {
     e?.preventDefault?.();
-    setError("");
-
-    if (!title.trim()) {
-      setError("Title is required");
-      return;
-    }
-
-    if (selectedUserIds.size === 0) {
-      if (!confirm("You are about to unassign all users. Continue?")) return;
-    }
-
     try {
-      setSaving(true);
-      const fd = new FormData();
-      fd.append("title", title);
-      fd.append("description", description);
-      fd.append("status", status);
-      if (deadline) fd.append("deadline", new Date(deadline).toISOString());
-      else fd.append("deadline", ""); // let backend handle empty -> null
-
-      // assignedTo: array of { userId, isCompleted }
-      const assignedArray = Array.from(selectedUserIds).map((uid) => ({
-        userId: uid,
-        isCompleted: !!completedMap[uid],
-      }));
-      fd.append("assignedTo", JSON.stringify(assignedArray));
-
-      // file handling: if choosing a new file, append as 'file' (upload.single('file') expects 'file')
-      if (file) {
-        fd.append("file", file);
+      if (selectedUserIds.size === 0) {
+        const ok = window.confirm(
+          "You are about to unassign all users. Continue?"
+        );
+        if (!ok) return;
       }
-
-      // signal removal of existing file
-      if (removeExistingFile) {
-        fd.append("removeFile", "true");
-      }
-
-      // PUT to /tasks/:id with multipart/form-data (backend uses upload.single('file'))
-      await api.put(`/tasks/${id}`, fd, {
-        headers: {
-          // Let browser set Content-Type with boundary automatically.
-        },
-      });
-
+      await submit();
       alert("Task updated");
       navigate("/admin/tasks");
-    } catch (err) {
-      console.error("Update failed", err);
-      setError(err?.response?.data?.message || "Failed to update task");
-    } finally {
-      setSaving(false);
+    } catch {
+      // hook already sets error; optionally notify
     }
   };
 
@@ -259,7 +73,6 @@ export default function EditTask() {
     <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-6">
       <div className="w-full max-w-5xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
         <div className="md:flex h-full">
-          {/* left panel (info) */}
           <aside className="hidden md:flex md:w-1/3 items-center justify-center bg-indigo-600 px-6 py-8 rounded-l-3xl">
             <div className="text-center text-white px-2">
               <div className="w-20 h-20 mx-auto rounded-full bg-white/10 flex items-center justify-center mb-4">
@@ -292,7 +105,6 @@ export default function EditTask() {
                   />
                 </svg>
               </div>
-
               <h3 className="text-lg font-semibold mb-1">Edit Task</h3>
               <p className="text-sm text-indigo-100/90">
                 Update details, manage assignees, and replace or remove the
@@ -304,7 +116,6 @@ export default function EditTask() {
             </div>
           </aside>
 
-          {/* main form */}
           <main className="w-full md:w-2/3 p-6 flex flex-col">
             <div className="overflow-auto pr-2">
               <div className="flex items-center justify-between mb-4">
@@ -320,19 +131,18 @@ export default function EditTask() {
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => navigate("/admin/tasks")}
+                    onClick={handleCancel}
                     className="inline-flex items-center gap-2 rounded-md bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition"
                   >
                     ← Back
                   </button>
-
                   <div className="text-xs text-gray-500 hidden sm:block">
                     Admin: {user?.firstname}
                   </div>
                 </div>
               </div>
 
-              <form onSubmit={submit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-slate-700">
@@ -373,11 +183,11 @@ export default function EditTask() {
                   />
                 </div>
 
+                {/* File block */}
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">
                     Assignment File
                   </label>
-
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                     <input
                       ref={fileRef}
@@ -431,7 +241,6 @@ export default function EditTask() {
                             Remove
                           </button>
                         )}
-
                         {existingFileUrl && !file && (
                           <button
                             type="button"
@@ -445,7 +254,8 @@ export default function EditTask() {
                     </div>
                   </div>
                 </div>
-                {/* assign controls */}
+
+                {/* Assign controls */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <div>
@@ -514,7 +324,6 @@ export default function EditTask() {
                               </div>
                             </div>
 
-                            {/* completion toggle */}
                             <div className="flex items-center gap-2">
                               <label className="inline-flex items-center gap-1 text-xs">
                                 <input
@@ -537,19 +346,18 @@ export default function EditTask() {
               </form>
             </div>
 
-            {/* sticky footer actions */}
             <div className="mt-4 sticky bottom-0 bg-white/70 backdrop-blur-sm pt-3 -mx-6 px-6 pb-6 border-t border-slate-100">
               <div className="flex flex-col sm:flex-row items-center gap-3 justify-end">
                 <button
                   type="button"
-                  onClick={() => navigate("/admin/tasks")}
+                  onClick={handleCancel}
                   className="w-full sm:w-auto px-4 py-2 border rounded-xl text-sm hover:bg-gray-50"
                   disabled={saving}
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={submit}
+                  onClick={handleSubmit}
                   disabled={saving}
                   className="w-full sm:w-auto px-5 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 disabled:opacity-60"
                 >

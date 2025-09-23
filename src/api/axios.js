@@ -2,8 +2,8 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://535fde313449.ngrok-free.app/api",
-  withCredentials: true,
+  baseURL: "https://f046e45322d6.ngrok-free.app/api",
+  withCredentials: false,
 });
 
 api.interceptors.request.use(

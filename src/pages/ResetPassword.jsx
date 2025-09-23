@@ -121,7 +121,7 @@ export default function ResetPassword() {
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Create a password (min 6 characters)"
                       required
-                      className="w-full text-lg rounded-xl border border-slate-200 px-4 py-3 pr-14 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400"
+                      className="w-full text-lg rounded-xl border border-slate-200 px-4 py-3 pr-14 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 ml-[2px]"
                     />
                     <button
                       type="button"
@@ -146,7 +146,7 @@ export default function ResetPassword() {
                     onChange={(e) => setConfirm(e.target.value)}
                     placeholder="Repeat your password"
                     required
-                    className="w-full text-lg rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400"
+                    className="w-full text-lg rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 ml-[2px]"
                   />
                 </div>
 

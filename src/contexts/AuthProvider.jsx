@@ -3,53 +3,91 @@ import React, { useState, useEffect } from "react";
 import api from "../api/axios";
 import { AuthContext } from "./AuthContext";
 
+/**
+ * AuthProvider
+ * - login({ email, password, remember }) -> { token, user }
+ * - logout() -> clears token locally (and optionally requests server logout)
+ * - register(payload) -> returns api response
+ */
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
 
-  const setAuthToken = (token) => {
+  const setAuthToken = (token, remember = true) => {
     if (token) {
       api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-      localStorage.setItem("token", token);
+      if (remember) {
+        localStorage.setItem("token", token);
+        sessionStorage.removeItem("token");
+      } else {
+        sessionStorage.setItem("token", token);
+        localStorage.removeItem("token");
+      }
     } else {
       delete api.defaults.headers.common["Authorization"];
       localStorage.removeItem("token");
+      sessionStorage.removeItem("token");
     }
   };
 
-  const login = async ({ email, password }) => {
-    const res = await api.post("/auth/login", { email, password });
-    const token = res.data.token;
-    setAuthToken(token);
-    setUser(res.data.user);
-    return res.data; // { token, user }
+  const login = async ({ email, password, remember = true }) => {
+    setLoadingAuth(true);
+    try {
+      const res = await api.post("/auth/login", { email, password });
+      const { token, user: returnedUser } = res.data;
+      if (!token) throw new Error("No token returned from server");
+      setAuthToken(token, remember);
+      setUser(returnedUser || null);
+      return res.data;
+    } finally {
+      setLoadingAuth(false);
+    }
   };
 
-  const logout = () => {
+  const logout = async ({ notifyServer = false } = {}) => {
+    // locally clear immediately
     setAuthToken(null);
     setUser(null);
+
+    if (notifyServer) {
+      try {
+        await api.post("/auth/logout");
+      } catch (err) {
+        // ignore network errors for logout
+        console.warn("Server logout failed (ignored)", err);
+      }
+    }
   };
 
-  const register = (payload) => api.post("/auth/register", payload);
+  const register = async (payload) => {
+    // let caller handle errors
+    const res = await api.post("/auth/register", payload);
+    return res.data;
+  };
 
-  // Rehydrate on start (if token present, optionally fetch /auth/me)
+  // Rehydrate on start (if token present, fetch /auth/me)
   useEffect(() => {
+    let mounted = true;
     const init = async () => {
-      const token = localStorage.getItem("token");
+      const token =
+        localStorage.getItem("token") || sessionStorage.getItem("token");
       if (token) {
         api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
         try {
-          // Optionally verify token & fetch user from backend
-          const res = await api.get("/auth/me");
-          setUser(res.data.user);
+          const res = await api.get("/auth/me"); // server should return { user }
+          if (mounted) setUser(res.data.user || null);
         } catch (err) {
           console.warn("Token invalid or /auth/me failed, clearing token", err);
           setAuthToken(null);
+          if (mounted) setUser(null);
         }
       }
-      setLoadingAuth(false);
+      if (mounted) setLoadingAuth(false);
     };
     init();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   return (

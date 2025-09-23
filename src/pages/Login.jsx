@@ -1,3 +1,4 @@
+// src/pages/Login.jsx
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
@@ -140,6 +141,12 @@ export default function Login() {
                     >
                       {showPassword ? "Hide" : "Show"}
                     </button>
+                  </div>
+
+                  {/* Subtle password hint (no checklist) */}
+                  <div className="mt-2 text-xs text-slate-400">
+                    Password should be 8–25 characters and include uppercase,
+                    lowercase, a number and a special character.
                   </div>
                 </div>
 
