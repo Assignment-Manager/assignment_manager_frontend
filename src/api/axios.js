@@ -1,6 +1,6 @@
 // src/api/axios.js
 import axios from "axios";
-const BASE = "http://192.168.1.22:5000";
+const BASE = "https://644496aae814.ngrok-free.app";
 
 const baseNoSlash = BASE.replace(/\/+$/, "");
 

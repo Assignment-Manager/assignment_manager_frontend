@@ -27,7 +27,7 @@ export const requestAndSaveToken = async (onTokenSaved) => {
     const permission = await Notification.requestPermission();
     if (permission !== "granted") return null;
     const currentToken = await getToken(messaging, { vapidKey });
-    const API_BASE = "http://192.168.1.22:5000";
+    const API_BASE = "https://644496aae814.ngrok-free.app";
     const apiBaseNoSlash = API_BASE.replace(/\/+$/, "");
     if (currentToken) {
       await fetch(`${apiBaseNoSlash}/api/fcm/token`, {
