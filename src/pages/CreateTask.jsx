@@ -7,7 +7,7 @@ export default function CreateTask() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [users, setUsers] = useState([]);
+  const [users, setUsers] = useState([]); // always try to keep this an array
   const [usersLoading, setUsersLoading] = useState(false);
 
   const [title, setTitle] = useState("");
@@ -22,53 +22,121 @@ export default function CreateTask() {
   const fileRef = useRef(null);
 
   // Fetch users on mount
+  // inside CreateTask useEffect -> replace fetchUsers with this:
   useEffect(() => {
     const fetchUsers = async () => {
       try {
         setUsersLoading(true);
-        const res = await api.get("/auth/all-user");
-        setUsers(res.data.users || res.data || []);
+
+        const token = localStorage.getItem("token"); // or however you store it
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+        // const res = await api.get("/auth/all-user", { headers, withCredentials: true });
+        const res = await api.get("/auth/all-user", { headers });
+        console.log("fetchUsers: axios response:", {
+          status: res.status,
+          data: res.data,
+          headers: res.headers,
+        });
+
+        // Try to parse common shapes: { users: [...] } or direct array
+        let payload = [];
+        if (Array.isArray(res.data?.users)) payload = res.data.users;
+        else if (Array.isArray(res.data)) payload = res.data;
+        else if (Array.isArray(res.data?.data)) payload = res.data.data; // defensive
+
+        // Fallback: if server returned an object with one user (not array), push it
+        if (
+          !Array.isArray(payload) &&
+          res.data &&
+          typeof res.data === "object"
+        ) {
+          // nothing to do
+        }
+
+        if (!Array.isArray(payload)) {
+          console.warn(
+            "fetchUsers: response did not contain expected array, raw:",
+            res.data
+          );
+          setUsers([]);
+        } else {
+          setUsers(payload);
+        }
       } catch (err) {
-        console.error("Failed to load users", err);
-        alert("Failed to load users");
+        // More verbose logging for debugging
+        console.error("fetchUsers failed:", err);
+
+        // If axios error, print its response
+        if (err?.response) {
+          console.error("fetchUsers axios error response:", {
+            status: err.response.status,
+            data: err.response.data,
+            headers: err.response.headers,
+          });
+          // show user-facing message
+          alert(
+            `Failed loading users: ${err.response.status} ${
+              err.response.data?.message || ""
+            }`
+          );
+        } else if (err?.request) {
+          console.error(
+            "fetchUsers no response (possible CORS / network):",
+            err.request
+          );
+          alert(
+            "Failed loading users: no response from server (CORS / network?)"
+          );
+        } else {
+          alert("Failed loading users: " + (err.message || String(err)));
+        }
+
+        setUsers([]); // keep state as array
       } finally {
         setUsersLoading(false);
       }
     };
+
     fetchUsers();
   }, []);
 
-  // filter users by search
+  // filter users by search — ensure `users` is treated as an array
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter((u) =>
-      `${u.firstname || ""} ${u.lastname || ""} ${u.email || ""}`
+    const u = Array.isArray(users) ? users : [];
+    const q = (search || "").trim().toLowerCase();
+    if (!q) return u;
+    return u.filter((uitem) =>
+      `${uitem.firstname || ""} ${uitem.lastname || ""} ${uitem.email || ""}`
         .toLowerCase()
         .includes(q)
     );
   }, [users, search]);
 
-  // toggle single user
+  // toggle single user (use functional setter for safety)
   const toggleUser = (id) => {
-    const s = new Set(selectedUserIds);
-    if (s.has(id)) s.delete(id);
-    else s.add(id);
-    setSelectedUserIds(s);
+    setSelectedUserIds((prev) => {
+      const s = new Set(prev);
+      if (s.has(id)) s.delete(id);
+      else s.add(id);
+      return s;
+    });
     setSelectAllChecked(false);
   };
 
   // select/unselect all filtered users
   const toggleSelectAll = () => {
-    if (selectAllChecked) {
-      setSelectedUserIds(new Set());
-      setSelectAllChecked(false);
-    } else {
-      const ids = new Set(selectedUserIds);
-      filtered.forEach((u) => ids.add(u._id || u.id));
-      setSelectedUserIds(ids);
-      setSelectAllChecked(true);
-    }
+    setSelectedUserIds((prev) => {
+      if (selectAllChecked) {
+        setSelectAllChecked(false);
+        return new Set();
+      } else {
+        const ids = new Set(prev);
+        filtered.forEach((u) => ids.add(u._id || u.id));
+        setSelectAllChecked(true);
+        return ids;
+      }
+    });
   };
 
   // file handlers (single file)
@@ -124,14 +192,21 @@ export default function CreateTask() {
     return `${value.toFixed(i === 0 ? 0 : 1)} ${sizes[i]}`;
   };
 
+  // debug mounts/unmounts
+  useEffect(() => {
+    console.debug("CreateTask mounted, user:", user);
+    return () => console.debug("CreateTask unmounted");
+  }, [user]);
+
   return (
     <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-6">
       <div className="w-full max-w-5xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
         <div className="md:flex h-full">
-          {/* Left panel: collapses on small screens */}
+          {/* Left panel */}
           <aside className="hidden md:flex md:w-1/3 items-center justify-center bg-indigo-600 px-6 py-8 rounded-l-3xl">
             <div className="text-center text-white px-2">
               <div className="w-20 h-20 mx-auto rounded-full bg-white/10 flex items-center justify-center mb-4">
+                {/* icon */}
                 <svg
                   className="w-10 h-10 text-white"
                   viewBox="0 0 24 24"
@@ -191,20 +266,6 @@ export default function CreateTask() {
                     onClick={() => navigate("/admin/tasks")}
                     className="inline-flex items-center gap-2 rounded-md bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition"
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="h-4 w-4"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M15 19l-7-7 7-7"
-                      />
-                    </svg>
                     Back
                   </button>
 
@@ -350,6 +411,10 @@ export default function CreateTask() {
                     {usersLoading ? (
                       <div className="text-sm text-gray-500 p-2">
                         Loading users…
+                      </div>
+                    ) : !Array.isArray(filtered) ? (
+                      <div className="text-sm text-red-500 p-2">
+                        Unexpected users data — check console
                       </div>
                     ) : filtered.length === 0 ? (
                       <div className="text-sm text-gray-500 p-2">No users</div>

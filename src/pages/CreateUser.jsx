@@ -120,7 +120,7 @@ export default function CreateUser() {
                 <button
                   type="button"
                   onClick={() => navigate("/admin/tasks")}
-                  className="inline-flex items-center gap-2 rounded-md bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition"
+                  className="inline-flex items-center gap-2 rounded-md bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition mt-[2px]"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"

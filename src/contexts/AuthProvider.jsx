@@ -4,13 +4,7 @@ import api from "../api/axios";
 import { AuthContext } from "./AuthContext";
 
 /**
- * AuthProvider
- * - login({ email, password, remember }) -> { token, user }
- * - logout({ notifyServer }) -> clears token locally (optionally notify server)
- * - register(payload) -> returns api response
- *
- * Exposes:
- *  { user, setUser, login, logout, register, loadingAuth }
+ * Instrumented AuthProvider (logs auth restore & failures)
  */
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -26,10 +20,16 @@ export default function AuthProvider({ children }) {
         sessionStorage.setItem("token", token);
         localStorage.removeItem("token");
       }
+      console.debug(
+        "[Auth] token set (remember=%s) length=%d",
+        remember,
+        token.length
+      );
     } else {
       delete api.defaults.headers.common["Authorization"];
       localStorage.removeItem("token");
       sessionStorage.removeItem("token");
+      console.debug("[Auth] token cleared");
     }
   };
 
@@ -48,15 +48,12 @@ export default function AuthProvider({ children }) {
   };
 
   const logout = async ({ notifyServer = false } = {}) => {
-    // clear locally immediately
     setAuthToken(null);
     setUser(null);
-
     if (notifyServer) {
       try {
         await api.post("/auth/logout");
       } catch (err) {
-        // ignore network errors for logout
         console.warn("Server logout failed (ignored)", err);
       }
     }
@@ -71,21 +68,35 @@ export default function AuthProvider({ children }) {
   useEffect(() => {
     let mounted = true;
     const init = async () => {
-      const token =
-        localStorage.getItem("token") || sessionStorage.getItem("token");
-      if (token) {
-        api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-        try {
-          const res = await api.get("/auth/me"); // should return { user }
+      try {
+        console.debug("[Auth] starting rehydrate");
+        const token =
+          localStorage.getItem("token") || sessionStorage.getItem("token");
+        console.debug("[Auth] token found?", !!token);
+
+        if (token) {
+          api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+          console.debug("[Auth] calling GET /auth/me ...");
+          const res = await api.get("/auth/me");
+          console.debug("[Auth] /auth/me response:", res.status, res.data);
           if (!mounted) return;
           setUser(res.data.user || null);
-        } catch (err) {
-          console.warn("Token invalid or /auth/me failed, clearing token", err);
-          setAuthToken(null);
-          if (mounted) setUser(null);
+        } else {
+          console.debug("[Auth] no token stored");
         }
+      } catch (err) {
+        // log detailed info for debugging
+        console.error(
+          "[Auth] /auth/me failed:",
+          err?.response?.status,
+          err?.response?.data || err.message
+        );
+        // clear token if invalid
+        setAuthToken(null);
+        if (mounted) setUser(null);
+      } finally {
+        if (mounted) setLoadingAuth(false);
       }
-      if (mounted) setLoadingAuth(false);
     };
 
     init();

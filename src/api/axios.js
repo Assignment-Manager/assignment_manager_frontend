@@ -1,11 +1,16 @@
 // src/api/axios.js
 import axios from "axios";
+const BASE = "http://192.168.1.22:5000";
+
+const baseNoSlash = BASE.replace(/\/+$/, "");
 
 const api = axios.create({
-  baseURL: "https://f046e45322d6.ngrok-free.app/api",
+  baseURL: `${baseNoSlash}/api`,
+  timeout: 15000,
   withCredentials: false,
 });
 
+// Attach token automatically from localStorage
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
@@ -15,15 +20,25 @@ api.interceptors.request.use(
   (err) => Promise.reject(err)
 );
 
-// Optional: global response error logger (helpful in dev)
+// Global response interceptor — logs and handles 401
 api.interceptors.response.use(
-  (r) => r,
+  (resp) => resp,
   (err) => {
-    console.error(
-      "API error:",
-      err?.response?.status,
-      err?.response?.data || err.message
-    );
+    const status = err?.response?.status;
+    console.error("API error:", status, err?.response?.data || err.message);
+
+    if (status === 401) {
+      // token expired/invalid — clear local auth state
+      try {
+        localStorage.removeItem("token");
+      } catch {
+        /* ignore */
+      }
+
+      // Helpful debug warning
+      console.warn("[API] 401 Unauthorized — token removed from localStorage.");
+    }
+
     return Promise.reject(err);
   }
 );
