@@ -87,7 +87,7 @@ export default function Login() {
 
           {/* Form panel */}
           <div className="w-full md:w-1/2 p-6 sm:p-8 flex flex-col ">
-            <div className="overflow-auto pr-2">
+            <div className="overflow-auto pr-2 hide-scrollbar">
               <h2 className="text-2xl md:text-3xl font-bold text-slate-800 mb-3">
                 Welcome back
               </h2>

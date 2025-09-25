@@ -148,7 +148,7 @@ export default function Register() {
             {/* scrollable content area (scrolls if needed).
                 max-h tuned so sticky footer remains visible on small viewports.
                 Adjust calc(...) if your header/footer sizes differ. */}
-            <div className="overflow-auto pr-2 max-h-[calc(100vh-14rem)]">
+            <div className="overflow-auto pr-2 max-h-[calc(100vh-14rem)] hide-scrollbar">
               <h2 className="text-2xl md:text-3xl font-bold text-slate-800 mb-2">
                 Create an account
               </h2>

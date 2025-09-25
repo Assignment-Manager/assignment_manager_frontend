@@ -32,8 +32,8 @@ export default function CreateUser() {
       setError("Email is required.");
       return;
     }
-    if (!data.password || data.password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (!data.password) {
+      setError("Password is required.");
       return;
     }
 
@@ -117,27 +117,14 @@ export default function CreateUser() {
                 </div>
 
                 {/* Back button adjusted: visible on all sizes, consistent with header styles */}
-                <button
-                  type="button"
-                  onClick={() => navigate("/admin/tasks")}
-                  className="inline-flex items-center gap-2 rounded-md bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition mt-[2px]"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
+                <div className="m-2">
+                  <button
+                    onClick={() => navigate("/admin/tasks")}
+                    className="inline-flex items-center gap-2 rounded-md px-3 py-1 text-sm text-slate-700 border border-slate-200 hover:bg-slate-50"
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 19l-7-7 7-7"
-                    />
-                  </svg>
-                  Back
-                </button>
+                    ← Back
+                  </button>
+                </div>
               </div>
 
               <form onSubmit={submit} className="space-y-5">
@@ -152,7 +139,7 @@ export default function CreateUser() {
                       onChange={(e) =>
                         setData({ ...data, firstname: e.target.value })
                       }
-                      className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 ml-[2px]"
                       placeholder="Enter first name"
                     />
                   </div>
@@ -167,7 +154,7 @@ export default function CreateUser() {
                       onChange={(e) =>
                         setData({ ...data, lastname: e.target.value })
                       }
-                      className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 ml-[2px]"
                       placeholder="Enter last name"
                     />
                   </div>
@@ -184,7 +171,7 @@ export default function CreateUser() {
                     onChange={(e) =>
                       setData({ ...data, email: e.target.value })
                     }
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 ml-[2px]"
                     placeholder="Enter email"
                   />
                 </div>
@@ -201,7 +188,7 @@ export default function CreateUser() {
                       onChange={(e) =>
                         setData({ ...data, password: e.target.value })
                       }
-                      className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 pr-28 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 pr-28 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 ml-[2px]"
                       placeholder="Enter temporary password"
                     />
 
@@ -215,10 +202,6 @@ export default function CreateUser() {
                     >
                       {showPassword ? "Hide" : "Show"}
                     </button>
-
-                    <span className="absolute right-20 top-1/2 -translate-y-1/2 text-xs text-slate-400">
-                      min 6 chars
-                    </span>
                   </div>
                 </div>
 
@@ -229,7 +212,7 @@ export default function CreateUser() {
                   <select
                     value={data.role}
                     onChange={(e) => setData({ ...data, role: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 ml-[2px] mb-[2px]"
                   >
                     <option value="user">User</option>
                     <option value="admin">Admin</option>

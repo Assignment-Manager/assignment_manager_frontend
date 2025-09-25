@@ -1,6 +1,6 @@
 // src/pages/AdminTasks.jsx
-import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import api from "../api/axios";
 import NotificationBell from "../components/NotificationBell";
 import useAuth from "../hooks/useAuth";
@@ -8,10 +8,14 @@ import useAuth from "../hooks/useAuth";
 export default function AdminTasks() {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false); // small-screen actions menu
   const [deleting, setDeleting] = useState({}); // { [taskId]: true } when deleting
+
+  const actionsRef = useRef(null);
 
   const fetchTasks = async () => {
     try {
@@ -30,37 +34,62 @@ export default function AdminTasks() {
     fetchTasks();
   }, []);
 
+  // Close actions menu when clicking outside
+  useEffect(() => {
+    const onDown = (e) => {
+      if (!actionsRef.current) return;
+      if (actionsRef.current.contains(e.target)) return;
+      setActionsOpen(false);
+    };
+    if (actionsOpen) {
+      document.addEventListener("mousedown", onDown);
+    }
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, [actionsOpen]);
+
+  // Close actions menu on route change
+  useEffect(() => {
+    setActionsOpen(false);
+  }, [location.pathname]);
+
+  // Close actions menu if user resizes to desktop width
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth >= 768) setActionsOpen(false);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
   const handleLogout = () => {
     logout();
     navigate("/login");
   };
 
+  const goToCustomNotification = () => {
+    // page to be implemented later — for now just navigate
+    navigate("/admin/custom-notification");
+  };
+
   const handleDelete = async (task) => {
-    // cosmetic / friendly confirmation dialog
     const title = task?.title || "this task";
     const ok = window.confirm(
       `Delete "${title}"? This action cannot be undone.`
     );
     if (!ok) return;
 
-    // mark as deleting
     setDeleting((s) => ({ ...s, [task._id]: true }));
 
     try {
-      // call delete endpoint (your backend route: DELETE /api/tasks/:id)
       await api.delete(`/tasks/${task._id}`);
-
-      // optimistic UI: remove from list
       setTasks((prev) => prev.filter((t) => t._id !== task._id));
-
-      // optional: show success
-      // you can replace with a nicer toast if you have one
       alert(`Task "${title}" deleted.`);
     } catch (err) {
       console.error("Failed to delete task", err);
       alert(err?.response?.data?.message || "Failed to delete task");
     } finally {
-      // clear deleting flag
       setDeleting((s) => {
         const copy = { ...s };
         delete copy[task._id];
@@ -69,14 +98,18 @@ export default function AdminTasks() {
     }
   };
 
+  // unified button class for header actions (keeps sizing consistent)
+  const actionBtnClass =
+    "inline-flex items-center gap-2 rounded-md px-4 py-2 text-[17px] font-medium transition";
+
   return (
     <div className="px-4 py-6 max-w-7xl mx-auto">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 flex items-center gap-3">
-            <span className="text-2xl">📋</span>
-            <span>Admin Tasks</span>
+            {/* <span className="text-2xl">📋</span> */}
+            <span>Admin Dashboard</span>
           </h1>
           <p className="mt-1 text-sm text-gray-500">
             All assigned tasks and quick actions.
@@ -85,83 +118,151 @@ export default function AdminTasks() {
 
         {/* Actions: desktop */}
         <div className="hidden md:flex items-center gap-3">
-          <NotificationBell />
-
-          <Link
-            to="/admin/create-task"
-            className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-white font-medium hover:bg-indigo-700 transition"
-            aria-label="Create Task"
-            role="button"
-          >
-            + Create Task
-            <span className="text-indigo-200">→</span>
-          </Link>
-
-          <Link
-            to="/admin/add-user"
-            className="inline-flex items-center gap-2 rounded-md bg-green-600 px-4 py-2 text-white font-medium hover:bg-green-700 transition"
-            aria-label="Add User"
-            role="button"
-          >
-            + Add User
-            <span className="text-green-200">→</span>
-          </Link>
-
-          <div className="flex items-center gap-3 px-3 py-1 rounded-md bg-gray-100">
-            <div className="text-sm font-medium">
-              {user?.firstname} {user?.lastname}
-            </div>
-            <div className="text-xs text-gray-500">{user?.role}</div>
+          {/* Notification */}
+          <div className="flex items-center">
+            <NotificationBell />
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="px-3 py-1 text-sm text-red-600 border border-red-600 rounded hover:bg-red-600 hover:text-white transition"
-          >
-            Logout
-          </button>
+          {/* Primary actions */}
+          <div className="flex items-center gap-3">
+            <Link
+              to="/admin/create-task"
+              className={`${actionBtnClass} bg-indigo-600 text-white hover:bg-indigo-700 py-4`}
+              aria-label="Create Task"
+              role="button"
+            >
+              + Create Task <span className="text-indigo-200">→</span>
+            </Link>
+
+            <Link
+              to="/admin/add-user"
+              className={`${actionBtnClass} bg-green-600 text-white hover:bg-green-700 py-4`}
+              aria-label="Add User"
+              role="button"
+            >
+              + Add User <span className="text-green-200">→</span>
+            </Link>
+
+            <button
+              onClick={goToCustomNotification}
+              className={`${actionBtnClass} bg-teal-600 text-white hover:bg-teal-700 py-4`}
+              aria-label="Custom Notification"
+            >
+              🔔 Custom Notification
+            </button>
+          </div>
+
+          {/* Spacer to separate actions from user block */}
+          <div className="w-px h-6 bg-gray-200 mx-2" />
+
+          {/* User info + logout grouped and aligned (left-aligned) */}
+          <div className="flex items-center gap-4">
+            {/* Visible card around name/role */}
+            <div className="border border-gray-200 rounded-md bg-gray-50 px-3 py-2">
+              <div className="flex flex-col items-start text-left">
+                <div className="text-[16px] font-medium text-gray-800">
+                  {user?.firstname} {user?.lastname}
+                </div>
+                <div className="text-sm text-gray-500 mt-0.5">{user?.role}</div>
+              </div>
+            </div>
+
+            <div className="ml-2">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex font-medium items-center rounded-md px-5 py-4 text-[17px] text-red-600 border border-red-600 hover:bg-red-600 hover:text-white transition"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Actions: mobile (compact) */}
-        <div className="flex md:hidden items-center gap-2 justify-end">
+        <div
+          className="flex md:hidden items-center gap-2 justify-end"
+          ref={actionsRef}
+        >
           <NotificationBell />
 
           <div className="relative">
             <button
               onClick={() => setActionsOpen((s) => !s)}
-              className="p-2 rounded-md bg-gray-100 hover:bg-gray-200"
+              className="p-2 rounded-md bg-gray-100 hover:bg-gray-200 ring-1 ring-gray-200 shadow-sm"
               aria-label="Open actions"
             >
-              ⋯
+              <span className="sr-only">Open actions</span>
+              <svg
+                className="w-5 h-5 text-gray-700"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden
+              >
+                <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zm6 0a2 2 0 11-4 0 2 2 0 014 0zm6 0a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
             </button>
 
             {actionsOpen && (
-              <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-40">
-                <Link
-                  to="/admin/create-task"
-                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  onClick={() => setActionsOpen(false)}
-                >
-                  Create Task
-                </Link>
-                <Link
-                  to="/admin/add-user"
-                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  onClick={() => setActionsOpen(false)}
-                >
-                  Add User
-                </Link>
-                <div className="border-t border-gray-100" />
-                <button
-                  onClick={() => {
-                    handleLogout();
-                    setActionsOpen(false);
-                  }}
-                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
-                >
-                  Logout
-                </button>
+              <div
+                className="absolute right-0 mt-2 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-40 transform origin-top-right animate-fade-in"
+                style={{ animationDuration: "180ms" }}
+              >
+                <div className="py-3 px-2 space-y-3">
+                  <Link
+                    to="/admin/create-task"
+                    className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded"
+                    onClick={() => setActionsOpen(false)}
+                  >
+                    Create Task
+                  </Link>
+
+                  <Link
+                    to="/admin/add-user"
+                    className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded"
+                    onClick={() => setActionsOpen(false)}
+                  >
+                    Add User
+                  </Link>
+
+                  <button
+                    onClick={() => {
+                      goToCustomNotification();
+                      setActionsOpen(false);
+                    }}
+                    className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded"
+                  >
+                    🔔 Custom Notification
+                  </button>
+
+                  <div className="border-t border-gray-100" />
+
+                  {/* Admin info card (more visible) */}
+                  <div className="px-4">
+                    <div className="border border-gray-200 rounded-md bg-gray-50 p-3">
+                      <div className="flex flex-col items-start gap-1">
+                        <div className="text-sm font-medium text-gray-800">
+                          {user?.firstname} {user?.lastname}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {user?.role}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3">
+                      <button
+                        onClick={() => {
+                          handleLogout();
+                          setActionsOpen(false);
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm text-red-600 border border-red-600 hover:bg-red-600 hover:text-white transition"
+                      >
+                        Logout
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -233,9 +334,7 @@ export default function AdminTasks() {
 
               <div className="mt-3">
                 <div className="flex items-center justify-between">
-                  <div className="text-sm font-medium text-gray-800">
-                    Assigned
-                  </div>
+                  <div className="text-sm font-medium">Assigned</div>
                   <div className="text-xs text-gray-500">{task.progress}%</div>
                 </div>
 
@@ -252,11 +351,11 @@ export default function AdminTasks() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   {Array.isArray(task.assignedTo) &&
                   task.assignedTo.length > 0 ? (
-                    task.assignedTo.map((a) => {
+                    task.assignedTo.map((a, idx) => {
                       const u = a.userId || {};
                       return (
                         <div
-                          key={u._id || Math.random()}
+                          key={u._id || idx}
                           className="text-xs px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center gap-2"
                           title={
                             a.isCompleted
@@ -300,7 +399,7 @@ export default function AdminTasks() {
                 </a>
               )}
 
-              {/* Card actions: Edit navigates to edit page; Details navigates to read-only page; Delete is added */}
+              {/* Card actions */}
               <div className="mt-4 flex items-center gap-2">
                 <Link
                   to={`/admin/tasks/${task._id}/edit`}
@@ -332,7 +431,6 @@ export default function AdminTasks() {
                     <span className="text-xs">Deleting…</span>
                   ) : (
                     <>
-                      {/* Trash icon (inline SVG) */}
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         className="h-4 w-4"

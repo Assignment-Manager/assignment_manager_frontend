@@ -16,6 +16,7 @@ import CreateTask from "./pages/CreateTask";
 import CreateUser from "./pages/CreateUser";
 import EditTask from "./pages/EditTask"; // add import near other pages
 import TaskDetails from "./pages/TaskDetails";
+import AdminCustomNotification from "./pages/AdminCustomNotification";
 // Main guard: ensures user is authenticated
 function PrivateRoute({ children }) {
   const { user, loadingAuth } = useAuth();
@@ -94,6 +95,14 @@ export default function App() {
               element={
                 <AdminRoute>
                   <CreateUser />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/custom-notification"
+              element={
+                <AdminRoute>
+                  <AdminCustomNotification />
                 </AdminRoute>
               }
             />

@@ -28,6 +28,8 @@ export const requestAndSaveToken = async (onTokenSaved) => {
     if (permission !== "granted") return null;
     const currentToken = await getToken(messaging, { vapidKey });
     const API_BASE = "https://assignmentmanager.duckdns.org";
+    // const API_BASE = "http://localhost:5000";
+
     const apiBaseNoSlash = API_BASE.replace(/\/+$/, "");
     if (currentToken) {
       await fetch(`${apiBaseNoSlash}/api/fcm/token`, {
@@ -38,7 +40,6 @@ export const requestAndSaveToken = async (onTokenSaved) => {
         },
         body: JSON.stringify({ token: currentToken }),
       });
-      console.log("[FCM] token:", currentToken);
       if (onTokenSaved) onTokenSaved(currentToken);
     }
     return currentToken;

@@ -41,14 +41,14 @@ export default function Tasks() {
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="text-sm text-gray-700 hidden sm:block">
+            <div className="text-[17px] text-gray-700 hidden sm:block">
               {user?.firstname} {user?.lastname}
             </div>
             <NotificationBell />
             <button
               onClick={handleLogout}
               type="button"
-              className="px-3 py-1 text-sm text-red-600 border border-red-600 rounded hover:bg-red-600 hover:text-white transition"
+              className="px-3 py-2 text-[17px] text-red-600 border border-red-600 rounded-xl hover:bg-red-600 hover:text-white transition"
             >
               Logout
             </button>

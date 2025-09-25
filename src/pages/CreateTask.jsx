@@ -33,11 +33,6 @@ export default function CreateTask() {
 
         // const res = await api.get("/auth/all-user", { headers, withCredentials: true });
         const res = await api.get("/auth/all-user", { headers });
-        console.log("fetchUsers: axios response:", {
-          status: res.status,
-          data: res.data,
-          headers: res.headers,
-        });
 
         // Try to parse common shapes: { users: [...] } or direct array
         let payload = [];
@@ -262,11 +257,10 @@ export default function CreateTask() {
 
                 <div className="flex items-center gap-3">
                   <button
-                    type="button"
                     onClick={() => navigate("/admin/tasks")}
-                    className="inline-flex items-center gap-2 rounded-md bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition"
+                    className="inline-flex items-center gap-2 rounded-md px-3 py-1 text-sm text-slate-700 border border-slate-200 hover:bg-slate-50"
                   >
-                    Back
+                    ← Back
                   </button>
 
                   <div className="text-xs text-gray-500 hidden sm:block">
