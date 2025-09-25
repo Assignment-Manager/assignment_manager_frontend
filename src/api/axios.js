@@ -1,6 +1,6 @@
 // src/api/axios.js
 import axios from "axios";
-const BASE = "https://644496aae814.ngrok-free.app";
+const BASE = "https://assignmentmanager.duckdns.org";
 
 const baseNoSlash = BASE.replace(/\/+$/, "");
 

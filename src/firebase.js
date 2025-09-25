@@ -27,7 +27,7 @@ export const requestAndSaveToken = async (onTokenSaved) => {
     const permission = await Notification.requestPermission();
     if (permission !== "granted") return null;
     const currentToken = await getToken(messaging, { vapidKey });
-    const API_BASE = "https://644496aae814.ngrok-free.app";
+    const API_BASE = "https://assignmentmanager.duckdns.org";
     const apiBaseNoSlash = API_BASE.replace(/\/+$/, "");
     if (currentToken) {
       await fetch(`${apiBaseNoSlash}/api/fcm/token`, {
