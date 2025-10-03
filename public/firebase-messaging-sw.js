@@ -1,3 +1,4 @@
+//public/firebase-messaging-sw.js
 /* eslint-disable no-undef */
 
 importScripts(

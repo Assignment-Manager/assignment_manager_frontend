@@ -1,4 +1,5 @@
 // src/App.jsx
+import React, { useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -14,13 +15,15 @@ import Tasks from "./pages/Tasks";
 import AdminTasks from "./pages/AdminTasks";
 import CreateTask from "./pages/CreateTask";
 import CreateUser from "./pages/CreateUser";
-import EditTask from "./pages/EditTask"; // add import near other pages
+import EditTask from "./pages/EditTask";
 import TaskDetails from "./pages/TaskDetails";
 import AdminCustomNotification from "./pages/AdminCustomNotification";
-// Main guard: ensures user is authenticated
+import { requestAndSaveToken, onMessageListener } from "./firebase";
+
+// Main guard
 function PrivateRoute({ children }) {
   const { user, loadingAuth } = useAuth();
-  if (loadingAuth) return null; // optionally render a spinner
+  if (loadingAuth) return null;
   return user ? children : <Navigate to="/login" replace />;
 }
 
@@ -36,14 +39,41 @@ function AdminRoute({ children }) {
 }
 
 export default function App() {
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (!user) return;
+
+    // Ask permission, get token and POST to backend
+    (async () => {
+      try {
+        await requestAndSaveToken();
+      } catch (err) {
+        console.error("requestAndSaveToken failed:", err);
+      }
+    })();
+
+    // Listen for foreground messages — onMessage returns an unsubscribe function
+    let unsubscribe = null;
+    try {
+      unsubscribe = onMessageListener((payload) => {
+        console.log("Foreground message received:", payload);
+      });
+    } catch (err) {
+      console.error("onMessageListener error:", err);
+    }
+
+    return () => {
+      if (typeof unsubscribe === "function") unsubscribe();
+    };
+  }, [user]);
+
   return (
     <Router>
       <div className="min-h-screen bg-gray-50">
-        {/* Fixed header */}
         <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md shadow-md border-b border-gray-200 dark:border-gray-700">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="h-16 flex items-center justify-between">
-              {/* Left Section - Logo / Title */}
               <div className="flex items-center gap-2">
                 <span className="text-2xl">📌</span>
                 <h1 className="text-lg sm:text-xl font-bold text-gray-800 dark:text-gray-100 tracking-tight">
@@ -54,16 +84,12 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main needs top padding to avoid being hidden behind fixed header. */}
         <main className="pt-20 p-4">
           <Routes>
-            {/* Public routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password/:token" element={<ResetPassword />} />
-
-            {/* Protected (authenticated) routes */}
             <Route
               path="/tasks/me"
               element={
@@ -72,8 +98,6 @@ export default function App() {
                 </PrivateRoute>
               }
             />
-
-            {/* Admin routes */}
             <Route
               path="/admin/tasks"
               element={
@@ -122,7 +146,6 @@ export default function App() {
                 </AdminRoute>
               }
             />
-            {/* Default redirect → login */}
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
         </main>

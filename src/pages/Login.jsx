@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
+import { requestAndSaveToken } from "../firebase";
 
 export default function Login() {
   const { login, setUser } = useAuth();
@@ -24,8 +25,77 @@ export default function Login() {
     try {
       setLoading(true);
       const res = await login({ email, password, remember });
+
+      // -------------------------
+      // Save auth token (if present)
+      // -------------------------
+      const possibleToken =
+        res?.token ||
+        res?.data?.token ||
+        res?.accessToken ||
+        res?.data?.accessToken;
+      if (possibleToken) {
+        localStorage.setItem("token", possibleToken);
+      } else {
+        console.warn(
+          "No token found on login response; ensure login() stores/returns JWT"
+        );
+      }
+
+      // Update auth state
       if (res.user) setUser(res.user);
-      if (res.user.role === "admin") navigate("/admin/tasks");
+
+      // -------------------------
+      // SEND ANY QUEUED FCM TOKEN (background, non-blocking)
+      // -------------------------
+      const API_BASE = "https://assignmentmanager.duckdns.org".replace(
+        /\/+$/,
+        ""
+      );
+      const pending = localStorage.getItem("fcm_pending");
+
+      if (pending) {
+        // fire-and-forget async IIFE
+        (async () => {
+          try {
+            const authToken = localStorage.getItem("token");
+            if (!authToken) {
+              console.warn("No auth token to send pending FCM token.");
+              return;
+            }
+            const sendRes = await fetch(`${API_BASE}/api/fcm/token`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${authToken}`,
+              },
+              body: JSON.stringify({ token: pending }),
+            });
+            if (sendRes.ok) {
+              localStorage.removeItem("fcm_pending");
+              console.log("Pending FCM token sent.");
+            } else {
+              console.warn("Failed to send pending FCM token:", sendRes.status);
+            }
+          } catch (err) {
+            console.error("Error sending pending FCM token (background):", err);
+          }
+        })();
+      } else {
+        // requestAndSaveToken may request permission and do network; run it async and don't await
+        requestAndSaveToken()
+          .then((tok) => {
+            if (tok) console.log("FCM token saved (background)");
+          })
+          .catch((err) => {
+            console.error("requestAndSaveToken (background) failed:", err);
+          });
+      }
+
+      // -------------------------
+      // Navigate to the appropriate page immediately
+      // -------------------------
+      if (res.user?.role === "admin") navigate("/admin/tasks");
       else navigate("/tasks/me");
     } catch (err) {
       console.error("Login failed", err);
