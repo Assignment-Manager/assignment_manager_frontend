@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
+import { toast } from "react-hot-toast";
 
 const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,25}$/;
 
@@ -65,7 +66,7 @@ export default function Register() {
         password: data.password,
       });
       // success
-      alert("Registered successfully! Please login.");
+      toast.success("Registered successfully! Please login.");
       navigate("/login");
     } catch (err) {
       console.error("Register failed", err);
@@ -96,10 +97,10 @@ export default function Register() {
 
   return (
     // Use min-height relative to viewport but do NOT use h-screen (App header sits above)
-    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4">
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-transparent px-4">
       {/* Card: limit height to avoid overflow of the document */}
-      <div className="w-full max-w-3xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100 max-h-[calc(100vh-5rem)]">
-        <div className="md:flex h-full">
+      <div className="w-full max-w-3xl glass-card overflow-hidden max-h-[calc(100vh-5rem)] flex">
+        <div className="md:flex h-full flex-1">
           {/* Left / Brand */}
           <div className="hidden md:flex md:w-1/2 items-center justify-center bg-indigo-600 px-8 py-12">
             <div className="text-center">
@@ -290,7 +291,7 @@ export default function Register() {
                 <button
                   onClick={submit}
                   disabled={loading}
-                  className="flex-1 inline-flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 py-3 px-4 text-lg font-semibold text-white shadow hover:from-indigo-700 hover:to-indigo-600 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="flex-1 btn-primary py-3 px-4 text-lg"
                 >
                   {loading ? "Registering..." : "Register"}
                 </button>

@@ -1,6 +1,7 @@
 // src/hooks/useTasks.js
 import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../api/axios";
+import { toast } from "react-hot-toast";
 import {
   normalizeTask,
   MAX_FILE_BYTES,
@@ -80,7 +81,7 @@ export default function useTasks(user) {
     }
 
     if (file.size > MAX_FILE_BYTES) {
-      alert(
+      toast.error(
         `File too large. Max allowed size is ${Math.round(
           MAX_FILE_BYTES / (1024 * 1024)
         )} MB.`
@@ -92,7 +93,7 @@ export default function useTasks(user) {
     }
 
     if (ALLOWED_TYPES.length && !ALLOWED_TYPES.includes(file.type)) {
-      alert("File type not allowed. Allowed: PDF, PNG, JPEG, ZIP.");
+      toast.error("File type not allowed. Allowed: PDF, PNG, JPEG, ZIP.");
       if (fileInputRefs.current[taskId])
         fileInputRefs.current[taskId].value = "";
       setSelectedFiles((p) => ({ ...p, [taskId]: null }));
@@ -104,7 +105,7 @@ export default function useTasks(user) {
 
   const submitFile = async (taskId) => {
     const file = selectedFiles[taskId];
-    if (!file) return alert("Select a file first");
+    if (!file) return toast.error("Select a file first");
 
     setUploading((prev) => ({ ...prev, [taskId]: { progress: 0 } }));
 
@@ -140,10 +141,10 @@ export default function useTasks(user) {
       setSelectedFiles((prev) => ({ ...prev, [taskId]: null }));
       if (fileInputRefs.current[taskId])
         fileInputRefs.current[taskId].value = "";
-      alert("✅ File submitted successfully!");
+      toast.success("File submitted successfully!");
     } catch (err) {
       console.error("submitFile error", err);
-      alert(err?.response?.data?.message || "Failed to submit file");
+      toast.error(err?.response?.data?.message || "Failed to submit file");
     } finally {
       setUploading((prev) => {
         const copy = { ...prev };

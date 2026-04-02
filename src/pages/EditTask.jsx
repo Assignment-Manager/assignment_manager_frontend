@@ -2,7 +2,9 @@
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
-import useEditTask from "../hooks/useEditTask"; // <- import the hook you created
+import useEditTask from "../hooks/useEditTask";
+import ConfirmModal from "../components/ConfirmModal";
+import { toast } from "react-hot-toast";
 
 export default function EditTask() {
   const { user } = useAuth();
@@ -11,6 +13,8 @@ export default function EditTask() {
 
   // pass id into the hook
   const props = useEditTask(id);
+
+  const [confirmModalOpen, setConfirmModalOpen] = React.useState(false);
 
   const {
     title,
@@ -44,21 +48,23 @@ export default function EditTask() {
 
   const handleCancel = () => navigate("/admin/tasks");
 
-  const handleSubmit = async (e) => {
-    e?.preventDefault?.();
+  const executeSubmit = async () => {
     try {
-      if (selectedUserIds.size === 0) {
-        const ok = window.confirm(
-          "You are about to unassign all users. Continue?"
-        );
-        if (!ok) return;
-      }
       await submit();
-      alert("Task updated");
+      toast.success("Task updated");
       navigate("/admin/tasks");
     } catch {
       // hook already sets error; optionally notify
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e?.preventDefault?.();
+    if (selectedUserIds.size === 0) {
+      setConfirmModalOpen(true);
+      return;
+    }
+    await executeSubmit();
   };
 
   if (loading) {
@@ -70,8 +76,8 @@ export default function EditTask() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-6">
-      <div className="w-full max-w-5xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-transparent px-4 py-6">
+      <div className="w-full max-w-5xl glass-card overflow-hidden">
         <div className="md:flex h-full">
           <aside className="hidden md:flex md:w-1/3 items-center justify-center bg-indigo-600 px-6 py-8 rounded-l-3xl">
             <div className="text-center text-white px-2">
@@ -372,6 +378,16 @@ export default function EditTask() {
           </main>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmModalOpen}
+        onClose={() => setConfirmModalOpen(false)}
+        onConfirm={executeSubmit}
+        title="Unassign All Users"
+        message="You are about to unassign all users from this task. Do you want to continue?"
+        confirmText="Continue"
+        isDanger={true}
+      />
     </div>
   );
 }

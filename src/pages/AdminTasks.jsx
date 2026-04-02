@@ -4,6 +4,8 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import api from "../api/axios";
 import NotificationBell from "../components/NotificationBell";
 import useAuth from "../hooks/useAuth";
+import ConfirmModal from "../components/ConfirmModal";
+import { toast } from "react-hot-toast";
 
 export default function AdminTasks() {
   const { logout, user } = useAuth();
@@ -14,6 +16,7 @@ export default function AdminTasks() {
   const [loading, setLoading] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false); // small-screen actions menu
   const [deleting, setDeleting] = useState({}); // { [taskId]: true } when deleting
+  const [confirmState, setConfirmState] = useState({ isOpen: false, task: null });
 
   const actionsRef = useRef(null);
 
@@ -24,7 +27,7 @@ export default function AdminTasks() {
       setTasks(res.data.tasks || []);
     } catch (err) {
       console.error("Failed to fetch admin tasks", err);
-      alert("Failed to fetch tasks");
+      toast.error("Failed to fetch tasks");
     } finally {
       setLoading(false);
     }
@@ -73,22 +76,24 @@ export default function AdminTasks() {
     navigate("/admin/custom-notification");
   };
 
-  const handleDelete = async (task) => {
-    const title = task?.title || "this task";
-    const ok = window.confirm(
-      `Delete "${title}"? This action cannot be undone.`
-    );
-    if (!ok) return;
+  const confirmDelete = (task) => {
+    setConfirmState({ isOpen: true, task });
+  };
+
+  const handleDelete = async () => {
+    const task = confirmState.task;
+    setConfirmState({ isOpen: false, task: null });
+    if (!task) return;
 
     setDeleting((s) => ({ ...s, [task._id]: true }));
 
     try {
       await api.delete(`/tasks/${task._id}`);
       setTasks((prev) => prev.filter((t) => t._id !== task._id));
-      alert(`Task "${title}" deleted.`);
+      toast.success(`Task "${task.title}" deleted.`);
     } catch (err) {
       console.error("Failed to delete task", err);
-      alert(err?.response?.data?.message || "Failed to delete task");
+      toast.error(err?.response?.data?.message || "Failed to delete task");
     } finally {
       setDeleting((s) => {
         const copy = { ...s };
@@ -179,7 +184,7 @@ export default function AdminTasks() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex font-medium items-center rounded-md px-5 py-4 text-[17px] text-red-600 border border-red-600 hover:bg-red-600 hover:text-white transition"
+                className="btn-danger w-full py-3 ml-2"
               >
                 Logout
               </button>
@@ -190,11 +195,10 @@ export default function AdminTasks() {
         {/* Actions: mobile (compact) */}
         <div
           className="flex md:hidden items-center gap-2 justify-end"
-          ref={actionsRef}
         >
           <NotificationBell />
 
-          <div className="relative">
+          <div className="relative" ref={actionsRef}>
             <button
               onClick={() => setActionsOpen((s) => !s)}
               className="p-2 rounded-md bg-gray-100 hover:bg-gray-200 ring-1 ring-gray-200 shadow-sm"
@@ -295,7 +299,7 @@ export default function AdminTasks() {
           {tasks.map((task) => (
             <article
               key={task._id}
-              className="bg-white rounded-xl p-4 shadow-sm border hover:shadow-md transition flex flex-col"
+              className="glass-card p-5 flex flex-col"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
@@ -434,7 +438,7 @@ export default function AdminTasks() {
 
                 {/* DELETE BUTTON */}
                 <button
-                  onClick={() => handleDelete(task)}
+                  onClick={() => confirmDelete(task)}
                   disabled={!!deleting[task._id]}
                   className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition ${
                     deleting[task._id]
@@ -471,6 +475,16 @@ export default function AdminTasks() {
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmState.isOpen}
+        onClose={() => setConfirmState({ isOpen: false, task: null })}
+        onConfirm={handleDelete}
+        title="Delete Task"
+        message={`Are you sure you want to delete "${confirmState.task?.title}"? This action cannot be undone.`}
+        confirmText="Delete"
+        isDanger={true}
+      />
     </div>
   );
 }

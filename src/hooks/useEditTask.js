@@ -1,6 +1,7 @@
 // src/hooks/useEditTask.js
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "../api/axios";
+import { toast } from "react-hot-toast";
 
 /**
  * useEditTask - encapsulates all logic for the Edit Task page
@@ -179,7 +180,7 @@ export default function useEditTask(id) {
     if (!f) return;
     const max = 10 * 1024 * 1024;
     if (f.size > max) {
-      alert("File too large (max 10MB)");
+      toast.error("File too large (max 10MB)");
       e.target.value = "";
       return;
     }

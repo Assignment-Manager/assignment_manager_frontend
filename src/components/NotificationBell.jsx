@@ -68,13 +68,14 @@ export default function NotificationBell() {
   useEffect(() => {
     fetchNotifications();
 
-    // Poll server every 1 second automatically to update notification bell state seamlessly
+    // Poll server periodically to update notification bell state (much lighter on server)
     const interval = setInterval(() => {
       fetchNotifications(true);
-    }, 1000);
+    }, 30000);
 
     // Listen for custom push events from App.jsx's FCM foreground listener
-    const handlePush = () => fetchNotifications(false);
+    // Passing true treats it as a background fetch which triggers the toast popup IF unread count went up
+    const handlePush = () => fetchNotifications(true);
     window.addEventListener("push-notification", handlePush);
 
     return () => {

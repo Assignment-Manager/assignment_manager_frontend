@@ -2,12 +2,15 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
 import { toast } from "react-hot-toast";
+import ConfirmModal from "../components/ConfirmModal";
 
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const [confirmState, setConfirmState] = useState({ isOpen: false, userId: null });
 
   const fetchUsers = async () => {
     try {
@@ -23,8 +26,14 @@ export default function AdminUsers() {
     }
   };
 
-  const handleDelete = async (userId) => {
-    if (!window.confirm("Are you sure you want to delete this user?")) return;
+  const confirmDelete = (userId) => {
+    setConfirmState({ isOpen: true, userId });
+  };
+
+  const handleDelete = async () => {
+    const userId = confirmState.userId;
+    setConfirmState({ isOpen: false, userId: null });
+    if (!userId) return;
     try {
       // Don't set global loading true if you still want to see the table,
       // but if you do, UI will hide table. Let's just use toast promises or standard loading.
@@ -77,7 +86,7 @@ export default function AdminUsers() {
         ) : users.length === 0 ? (
           <div className="text-gray-600">No users found</div>
         ) : (
-          <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+          <div className="glass-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-gray-600">
                 <thead className="bg-gray-50 text-gray-700 border-b">
@@ -106,8 +115,8 @@ export default function AdminUsers() {
                       </td>
                       <td className="px-6 py-4 text-right">
                         <button
-                          onClick={() => handleDelete(u._id)}
-                          className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 p-2 rounded-full transition-colors inline-block"
+                          onClick={() => confirmDelete(u._id)}
+                          className="text-red-500 hover:text-red-700 bg-red-50/50 hover:bg-red-100 p-2 rounded-xl transition-colors inline-block"
                           title="Delete User"
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -123,6 +132,16 @@ export default function AdminUsers() {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={confirmState.isOpen}
+        onClose={() => setConfirmState({ isOpen: false, userId: null })}
+        onConfirm={handleDelete}
+        title="Delete User"
+        message="Are you sure you want to delete this user? This action cannot be undone."
+        confirmText="Delete"
+        isDanger={true}
+      />
     </div>
   );
 }

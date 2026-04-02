@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import useAuth from "../hooks/useAuth";
+import { toast } from "react-hot-toast";
 
 // Styled CreateUser page — consistent with ResetPassword look & feel
 export default function CreateUser() {
@@ -40,7 +41,7 @@ export default function CreateUser() {
     try {
       setLoading(true);
       await api.post("/auth/add-user", data);
-      alert("User created");
+      toast.success("User created");
       navigate("/admin/tasks");
     } catch (err) {
       console.error("Add user failed", err);
@@ -51,8 +52,8 @@ export default function CreateUser() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4">
-      <div className="w-full max-w-4xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-transparent px-4">
+      <div className="w-full max-w-4xl glass-card overflow-hidden">
         <div className="md:flex h-full">
           {/* Left illustration / intro */}
           <div className="hidden md:flex md:w-1/2 items-center justify-center bg-indigo-600 px-8 py-12">
@@ -243,7 +244,7 @@ export default function CreateUser() {
                 <button
                   onClick={submit}
                   disabled={loading}
-                  className="flex-1 inline-flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-green-600 to-green-500 py-3 px-4 text-lg font-semibold text-white shadow hover:from-green-700 hover:to-green-600 transition disabled:opacity-60"
+                  className="flex-1 btn-primary py-3 px-4 text-lg"
                 >
                   {loading ? "Creating..." : "Create User"}
                 </button>

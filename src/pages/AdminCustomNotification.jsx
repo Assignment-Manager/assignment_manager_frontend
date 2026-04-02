@@ -3,6 +3,8 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import useAuth from "../hooks/useAuth";
+import ConfirmModal from "../components/ConfirmModal";
+import { toast } from "react-hot-toast";
 
 /**
  * AdminCustomNotification (updated styling)
@@ -38,7 +40,7 @@ export default function AdminCustomNotification() {
 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
+  const [confirmModal, setConfirmModal] = useState({ isOpen: false, text: "", payload: null });
 
   // visual constants
   // cardHeight: fixed card height for both user & task
@@ -141,13 +143,11 @@ export default function AdminCustomNotification() {
     setSelectedTaskIds(new Set());
     setType("custom");
     setError("");
-    setSuccessMsg("");
   };
 
   const submit = async (e) => {
     e?.preventDefault?.();
     setError("");
-    setSuccessMsg("");
 
     if (!title.trim()) {
       setError("Please provide a title for the notification.");
@@ -169,7 +169,6 @@ export default function AdminCustomNotification() {
     const confirmTxt = selectAll
       ? `Send this notification to ALL users (${userIds.length})?`
       : `Send this notification to ${userIds.length} user(s)?`;
-    if (!window.confirm(confirmTxt)) return;
 
     const relatedTaskIds = Array.from(selectedTaskIds);
     const relatedTaskNames = relatedTaskIds
@@ -188,14 +187,22 @@ export default function AdminCustomNotification() {
       relatedTaskNames: relatedTaskNames.length ? relatedTaskNames : undefined,
     };
 
+    setConfirmModal({ isOpen: true, text: confirmTxt, payload });
+  };
+
+  const executeSend = async () => {
+    const { payload } = confirmModal;
+    setConfirmModal({ isOpen: false, text: "", payload: null });
+    if (!payload) return;
+
     try {
       setSending(true);
       await api.post("/notifications/create-and-send", payload);
-      setSuccessMsg("Notification sent successfully.");
+      toast.success("Notification sent successfully.");
       setTimeout(() => clearForm(), 900);
     } catch (err) {
       console.error("Failed to send notification", err);
-      setError(err?.response?.data?.message || "Failed to send notification");
+      toast.error(err?.response?.data?.message || "Failed to send notification");
     } finally {
       setSending(false);
     }
@@ -206,8 +213,8 @@ export default function AdminCustomNotification() {
       {/* inject local hide-scrollbar CSS */}
       <HiddenScrollbarStyles />
 
-      {/* central card narrower on very large screens */}
-      <div className="w-full max-w-3xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100 flex">
+      {/* central card */}
+      <div className="w-full max-w-3xl glass-card overflow-hidden flex">
         {/* left brand */}
         <div className="hidden md:flex md:w-1/2 items-center justify-center bg-indigo-600 px-8 py-12">
           <div className="text-center">
@@ -458,11 +465,6 @@ export default function AdminCustomNotification() {
                   {error}
                 </div>
               )}
-              {successMsg && (
-                <div className="rounded-md bg-green-50 border border-green-100 p-3 text-sm text-green-700 mt-3">
-                  {successMsg}
-                </div>
-              )}
             </form>
           </div>
 
@@ -472,10 +474,10 @@ export default function AdminCustomNotification() {
               type="button"
               onClick={submit}
               disabled={sending}
-              className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 py-3 px-4 text-lg font-semibold text-white shadow ${
+              className={`flex-1 btn-primary py-3 text-lg ${
                 sending
                   ? "opacity-60 cursor-not-allowed"
-                  : "hover:from-indigo-700 hover:to-indigo-600"
+                  : ""
               }`}
             >
               {sending ? "Sending…" : "Send Notification"}
@@ -511,11 +513,20 @@ export default function AdminCustomNotification() {
         title="Assistant"
         className="fixed right-6 bottom-6 z-50 w-12 h-12 rounded-full bg-indigo-600 text-white shadow-lg flex items-center justify-center hover:scale-105 transition"
         onClick={() =>
-          alert("Hi — I am your assistant. This is a placeholder bot action.")
+          toast("Hi — I am your assistant.", { icon: "🤖" })
         }
       >
         🤖
       </button>
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        onClose={() => setConfirmModal({ isOpen: false, text: "", payload: null })}
+        onConfirm={executeSend}
+        title="Send Notification"
+        message={confirmModal.text}
+        confirmText="Send Notification"
+        isDanger={false}
+      />
     </div>
   );
 }

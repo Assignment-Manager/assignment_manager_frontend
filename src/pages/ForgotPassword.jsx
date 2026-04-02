@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
+import { toast } from "react-hot-toast";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -22,7 +23,7 @@ export default function ForgotPassword() {
       // Adjust endpoint if your backend uses a different route
       await api.post("/auth/forgot-password", { email });
 
-      alert(
+      toast.success(
         "If that email exists, we sent password reset instructions. Check your inbox."
       );
       navigate("/login");
@@ -37,9 +38,9 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4">
-      <div className="w-full max-w-xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100 max-h-[calc(100vh-7rem)]">
-        <div className="md:flex h-full">
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-transparent px-4">
+      <div className="w-full max-w-xl glass-card overflow-hidden max-h-[calc(100vh-7rem)] flex">
+        <div className="md:flex h-full flex-1">
           {/* Brand panel */}
           <div className="hidden md:flex md:w-1/2 items-center justify-center bg-indigo-600 px-8 py-12">
             <div className="text-center">
@@ -127,7 +128,7 @@ export default function ForgotPassword() {
                 <button
                   onClick={submit}
                   disabled={loading}
-                  className="flex-1 inline-flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 py-3 px-4 text-lg font-semibold text-white shadow hover:from-indigo-700 hover:to-indigo-600 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="flex-1 btn-primary py-3 px-4 text-lg"
                 >
                   {loading ? "Sending..." : "Send reset email"}
                 </button>

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import useAuth from "../hooks/useAuth";
+import { toast } from "react-hot-toast";
 
 export default function CreateTask() {
   const { user } = useAuth();
@@ -69,8 +70,7 @@ export default function CreateTask() {
             data: err.response.data,
             headers: err.response.headers,
           });
-          // show user-facing message
-          alert(
+          toast.error(
             `Failed loading users: ${err.response.status} ${
               err.response.data?.message || ""
             }`
@@ -80,11 +80,11 @@ export default function CreateTask() {
             "fetchUsers no response (possible CORS / network):",
             err.request
           );
-          alert(
+          toast.error(
             "Failed loading users: no response from server (CORS / network?)"
           );
         } else {
-          alert("Failed loading users: " + (err.message || String(err)));
+          toast.error("Failed loading users: " + (err.message || String(err)));
         }
 
         setUsers([]); // keep state as array
@@ -139,7 +139,10 @@ export default function CreateTask() {
     const f = e.target.files?.[0] || null;
     if (!f) return;
     const max = 10 * 1024 * 1024;
-    if (f.size > max) return alert("File too large (max 10MB)");
+    if (f.size > max) {
+      toast.error("File too large (max 10MB)");
+      return;
+    }
     setFile(f);
     e.target.value = "";
   };
@@ -149,8 +152,18 @@ export default function CreateTask() {
   // create task
   const submit = async (e) => {
     e?.preventDefault?.();
-    if (!title.trim()) return alert("Title required");
-    if (selectedUserIds.size === 0) return alert("Select at least one user");
+    if (!title.trim()) {
+      toast.error("Title required");
+      return;
+    }
+    if (!deadline) {
+      toast.error("Deadline required");
+      return;
+    }
+    if (selectedUserIds.size === 0) {
+      toast.error("Select at least one user");
+      return;
+    }
 
     try {
       setCreating(true);
@@ -168,11 +181,11 @@ export default function CreateTask() {
         headers: { "Content-Type": "multipart/form-data" },
       });
 
-      alert("Task created");
+      toast.success("Task created");
       navigate("/admin/tasks");
     } catch (err) {
       console.error("Create task error", err);
-      alert(err?.response?.data?.message || "Failed to create task");
+      toast.error(err?.response?.data?.message || "Failed to create task");
     } finally {
       setCreating(false);
     }
@@ -194,8 +207,8 @@ export default function CreateTask() {
   }, [user]);
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-6">
-      <div className="w-full max-w-5xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-transparent px-4 py-6">
+      <div className="w-full max-w-5xl glass-card overflow-hidden">
         <div className="md:flex h-full">
           {/* Left panel */}
           <aside className="hidden md:flex md:w-1/3 items-center justify-center bg-indigo-600 px-6 py-8 rounded-l-3xl">
@@ -290,9 +303,10 @@ export default function CreateTask() {
                     </label>
                     <input
                       type="datetime-local"
+                      required
                       value={deadline}
                       onChange={(e) => setDeadline(e.target.value)}
-                      className="mt-1 w-full rounded-xl border px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                      className="mt-1 w-full rounded-xl border px-3 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-200 ml-[3px]"
                     />
                   </div>
                 </div>
@@ -460,7 +474,7 @@ export default function CreateTask() {
                   type="submit"
                   onClick={submit}
                   disabled={creating}
-                  className="w-full sm:w-auto px-5 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 disabled:opacity-60"
+                  className="w-full sm:w-auto px-5 py-3 btn-primary text-white rounded-xl"
                 >
                   {creating ? "Creating..." : "Create Task"}
                 </button>

@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from "react";
 import { useNavigate, useParams, useLocation, Link } from "react-router-dom";
 import api from "../api/axios";
+import { toast } from "react-hot-toast";
 
 export default function ResetPassword() {
   const params = useParams(); // may contain token if path param used
@@ -41,7 +42,7 @@ export default function ResetPassword() {
     try {
       setLoading(true);
       await api.post("/auth/reset-password", { token, password });
-      alert("Password reset successful. Please log in with your new password.");
+      toast.success("Password reset successful. Please log in with your new password.");
       navigate("/login");
     } catch (err) {
       console.error("Reset password error", err);
@@ -55,9 +56,9 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4">
-      <div className="w-full max-w-xl bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden border border-slate-100 max-h-[calc(100vh-7rem)]">
-        <div className="md:flex h-full">
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-transparent px-4">
+      <div className="w-full max-w-xl glass-card overflow-hidden max-h-[calc(100vh-7rem)] flex">
+        <div className="md:flex h-full flex-1">
           <div className="hidden md:flex md:w-1/2 items-center justify-center bg-indigo-600 px-8 py-12">
             <div className="text-center">
               <div className="w-20 h-20 mx-auto rounded-full bg-white/20 flex items-center justify-center mb-4">
@@ -163,7 +164,7 @@ export default function ResetPassword() {
                 <button
                   onClick={submit}
                   disabled={loading}
-                  className="flex-1 inline-flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 py-3 px-4 text-lg font-semibold text-white shadow hover:from-indigo-700 hover:to-indigo-600 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="flex-1 btn-primary py-3 px-4 text-lg"
                 >
                   {loading ? "Resetting..." : "Reset password"}
                 </button>

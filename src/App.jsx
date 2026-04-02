@@ -60,10 +60,8 @@ export default function App() {
     try {
       unsubscribe = onMessageListener((payload) => {
         console.log("Foreground message received:", payload);
-        toast(payload.notification?.body || "New notification received", {
-          icon: "🔔",
-        });
-        // Dispatch custom global event so other components can react in real-time
+        // NotificationBell will catch this event and verify against DB before popping up a toast
+        // This prevents admins sharing the same browser token from seeing user notifications
         window.dispatchEvent(new CustomEvent("push-notification"));
       });
     } catch (err) {
