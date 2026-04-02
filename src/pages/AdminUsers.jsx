@@ -1,7 +1,7 @@
-// src/pages/AdminUsers.jsx
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
+import { toast } from "react-hot-toast";
 
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
@@ -20,6 +20,22 @@ export default function AdminUsers() {
       setError("Failed to fetch users");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async (userId) => {
+    if (!window.confirm("Are you sure you want to delete this user?")) return;
+    try {
+      // Don't set global loading true if you still want to see the table,
+      // but if you do, UI will hide table. Let's just use toast promises or standard loading.
+      toast.loading("Deleting user...", { id: `delete-${userId}` });
+      await api.delete(`/auth/delete-user/${userId}`);
+      toast.success("User deleted successfully!", { id: `delete-${userId}` });
+      setUsers((prev) => prev.filter((u) => u._id !== userId));
+      setTotal((prev) => prev - 1);
+    } catch (err) {
+      console.error("Failed to delete user", err);
+      toast.error(err.response?.data?.message || "Failed to delete user", { id: `delete-${userId}` });
     }
   };
 
@@ -70,6 +86,7 @@ export default function AdminUsers() {
                     <th className="px-6 py-4 font-medium">Email</th>
                     <th className="px-6 py-4 font-medium">Role</th>
                     <th className="px-6 py-4 font-medium">Created At</th>
+                    <th className="px-6 py-4 font-medium text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -86,6 +103,17 @@ export default function AdminUsers() {
                       </td>
                       <td className="px-6 py-4 text-gray-500 whitespace-nowrap">
                         {new Date(u.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button
+                          onClick={() => handleDelete(u._id)}
+                          className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 p-2 rounded-full transition-colors inline-block"
+                          title="Delete User"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
                       </td>
                     </tr>
                   ))}

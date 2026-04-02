@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
 import { requestAndSaveToken } from "../firebase";
+import { toast } from "react-hot-toast";
 
 export default function Login() {
   const { login, setUser } = useAuth();
@@ -95,6 +96,7 @@ export default function Login() {
       // -------------------------
       // Navigate to the appropriate page immediately
       // -------------------------
+      toast.success(`Welcome back, ${res.user?.name || "User"}!`);
       if (res.user?.role === "admin") navigate("/admin/tasks");
       else navigate("/tasks/me");
     } catch (err) {
