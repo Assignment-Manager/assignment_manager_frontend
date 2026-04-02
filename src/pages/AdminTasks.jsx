@@ -143,6 +143,14 @@ export default function AdminTasks() {
               + Add User <span className="text-green-200">→</span>
             </Link>
 
+            <Link
+              to="/admin/users"
+              className={`${actionBtnClass} bg-blue-600 text-white hover:bg-blue-700 py-4`}
+              aria-label="All Users"
+            >
+              👥 All Users
+            </Link>
+
             <button
               onClick={goToCustomNotification}
               className={`${actionBtnClass} bg-teal-600 text-white hover:bg-teal-700 py-4`}
@@ -223,6 +231,14 @@ export default function AdminTasks() {
                     onClick={() => setActionsOpen(false)}
                   >
                     Add User
+                  </Link>
+
+                  <Link
+                    to="/admin/users"
+                    className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded"
+                    onClick={() => setActionsOpen(false)}
+                  >
+                    All Users
                   </Link>
 
                   <button

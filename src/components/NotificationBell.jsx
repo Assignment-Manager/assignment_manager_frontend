@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import useAuth from "../hooks/useAuth";
+import { toast } from "react-hot-toast";
 
 export default function NotificationBell() {
   const { user } = useAuth();
@@ -13,23 +14,73 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const bellRef = useRef(null);
+  const unreadRef = useRef(0); // Add reference to track unread count changes unattended
+  const hasWelcomed = useRef(false);
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = async (isPolling = false) => {
     try {
-      setLoading(true);
+      if (!isPolling) setLoading(true);
       const res = await api.get("/notifications");
-      setUnread(res.data.unreadCount || 0);
-      setItems(res.data.notifications || []);
+      const currentUnread = res.data.unreadCount || 0;
+      const currentItems = res.data.notifications || [];
+
+      setUnread(currentUnread);
+      setItems(currentItems);
+
+      // 1. Popup on login if unread messages are present
+      if (!isPolling && currentUnread > 0 && !hasWelcomed.current) {
+        hasWelcomed.current = true;
+        toast(
+          <div 
+            className="cursor-pointer flex items-center gap-2 font-medium" 
+            onClick={() => { setOpen(true); toast.dismiss(); }}
+          >
+            <span>You have {currentUnread} unread notification(s)</span>
+          </div>,
+          { icon: "📬" }
+        );
+      }
+
+      // 2. Popup if count increases while already logged in (polling catches new message)
+      if (isPolling && currentUnread > unreadRef.current) {
+        const newest = currentItems[0];
+        toast(
+          <div 
+            className="cursor-pointer flex flex-col" 
+            onClick={() => { setOpen(true); toast.dismiss(); }}
+          >
+            <span className="font-semibold text-sm">{newest?.title || "New Message"}</span>
+            <span className="text-xs text-gray-600 mt-1 line-clamp-2">{newest?.message || "You have a new notification"}</span>
+          </div>,
+          { icon: "🔔" }
+        );
+      }
+
+      // Update ref to compare against on next poll
+      unreadRef.current = currentUnread;
     } catch (err) {
       console.error("Failed to fetch notifications", err);
     } finally {
-      setLoading(false);
+      if (!isPolling) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchNotifications();
-    // optional: consider polling or websocket subscription for real-time updates
+
+    // Poll server every 1 second automatically to update notification bell state seamlessly
+    const interval = setInterval(() => {
+      fetchNotifications(true);
+    }, 1000);
+
+    // Listen for custom push events from App.jsx's FCM foreground listener
+    const handlePush = () => fetchNotifications(false);
+    window.addEventListener("push-notification", handlePush);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("push-notification", handlePush);
+    };
   }, []);
 
   // close when clicking outside or pressing Escape
@@ -86,9 +137,9 @@ export default function NotificationBell() {
     if (notif.relatedExists && notif.relatedTaskId) {
       // choose admin vs user path
       const isAdmin = user?.role === "admin";
-      const base = isAdmin ? "/admin/tasks" : "/tasks";
+      const dest = isAdmin ? `/admin/tasks/${notif.relatedTaskId}` : "/tasks/me";
       // safe navigate
-      navigate(`${base}/${notif.relatedTaskId}`);
+      navigate(dest);
       // close dropdown
       setOpen(false);
       return;

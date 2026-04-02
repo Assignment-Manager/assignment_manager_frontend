@@ -1,7 +1,7 @@
 // src/api/axios.js
 import axios from "axios";
-const BASE = "https://assignmentmanager.duckdns.org";
-// const BASE = "http://localhost:5000"; // --- IGNORE ---
+// const BASE = "https://assignmentmanager.duckdns.org";
+const BASE = "http://localhost:5000"; // --- IGNORE ---
 const baseNoSlash = BASE.replace(/\/+$/, "");
 
 const api = axios.create({

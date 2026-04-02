@@ -18,7 +18,9 @@ import CreateUser from "./pages/CreateUser";
 import EditTask from "./pages/EditTask";
 import TaskDetails from "./pages/TaskDetails";
 import AdminCustomNotification from "./pages/AdminCustomNotification";
+import AdminUsers from "./pages/AdminUsers";
 import { requestAndSaveToken, onMessageListener } from "./firebase";
+import { Toaster, toast } from "react-hot-toast";
 
 // Main guard
 function PrivateRoute({ children }) {
@@ -58,6 +60,11 @@ export default function App() {
     try {
       unsubscribe = onMessageListener((payload) => {
         console.log("Foreground message received:", payload);
+        toast(payload.notification?.body || "New notification received", {
+          icon: "🔔",
+        });
+        // Dispatch custom global event so other components can react in real-time
+        window.dispatchEvent(new CustomEvent("push-notification"));
       });
     } catch (err) {
       console.error("onMessageListener error:", err);
@@ -73,6 +80,7 @@ export default function App() {
       <div className="min-h-screen bg-gray-50">
         <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md shadow-md border-b border-gray-200 dark:border-gray-700">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <Toaster position="top-right" />
             <div className="h-16 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-2xl">📌</span>
@@ -127,6 +135,14 @@ export default function App() {
               element={
                 <AdminRoute>
                   <AdminCustomNotification />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <AdminRoute>
+                  <AdminUsers />
                 </AdminRoute>
               }
             />

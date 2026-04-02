@@ -41,7 +41,8 @@ export const requestAndSaveToken = async (onTokenSaved) => {
       return currentToken;
     }
 
-    const API_BASE = "https://assignmentmanager.duckdns.org";
+    // const API_BASE = "https://assignmentmanager.duckdns.org";
+    const API_BASE = "http://localhost:5000";
     const apiBaseNoSlash = API_BASE.replace(/\/+$/, "");
 
     const res = await fetch(`${apiBaseNoSlash}/api/fcm/token`, {
