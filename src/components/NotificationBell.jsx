@@ -110,6 +110,16 @@ export default function NotificationBell() {
     }
   };
 
+  const deleteNotification = async (e, id) => {
+    e.stopPropagation(); // prevent clicking the notification body
+    try {
+      await api.delete(`/notifications/${id}`);
+      await fetchNotifications();
+    } catch (err) {
+      console.error("Failed to delete notification", err);
+    }
+  };
+
   const markAllRead = async () => {
     try {
       await api.patch("/notifications/mark-all-read");
@@ -230,7 +240,7 @@ export default function NotificationBell() {
                   {time}
                 </div>
 
-                <div className="mt-2 flex flex-col items-end gap-1">
+                <div className="mt-2 flex flex-row items-center gap-3 justify-end">
                   {!i.isRead && (
                     <button
                       onClick={(e) => {
@@ -239,9 +249,15 @@ export default function NotificationBell() {
                       }}
                       className="text-xs text-indigo-600 hover:underline"
                     >
-                      Mark
+                      Mark read
                     </button>
                   )}
+                  <button
+                    onClick={(e) => deleteNotification(e, i._id)}
+                    className="text-xs text-red-500 hover:text-red-700 hover:underline"
+                  >
+                    Delete
+                  </button>
                 </div>
               </div>
             </div>
