@@ -1,6 +1,6 @@
-// src/hooks/useEditTask.js
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import api from "../api/axios";
+import authService from "../api/services/auth.service";
+import taskService from "../api/services/task.service";
 import { toast } from "react-hot-toast";
 
 /**
@@ -51,18 +51,18 @@ export default function useEditTask(id) {
         setLoading(true);
         setUsersLoading(true);
 
-        const [usersRes, taskRes] = await Promise.all([
-          api.get("/auth/all-user"),
-          api.get(`/tasks/${id}`),
+        const [usersData, taskData] = await Promise.all([
+          authService.getAllUsers(),
+          taskService.getTaskById(id),
         ]);
 
         if (cancelled) return;
 
-        const allUsers = usersRes.data.users || usersRes.data || [];
+        const allUsers = usersData.users || usersData || [];
         setUsers(allUsers);
         setUsersLoading(false);
 
-        const t = taskRes.data.task || taskRes.data || null;
+        const t = taskData.task || taskData || null;
         if (!t) throw new Error("Task not found");
 
         // prefill bare fields
@@ -119,10 +119,11 @@ export default function useEditTask(id) {
 
   // filtered users by search
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter((u) =>
-      `${u.firstname || ""} ${u.lastname || ""} ${u.email || ""}`
+    const u = Array.isArray(users) ? users : [];
+    const q = (search || "").trim().toLowerCase();
+    if (!q) return u;
+    return u.filter((uitem) =>
+      `${uitem.firstname || ""} ${uitem.lastname || ""} ${uitem.email || ""}`
         .toLowerCase()
         .includes(q)
     );
@@ -131,22 +132,24 @@ export default function useEditTask(id) {
   // toggle user selection
   const toggleUser = useCallback(
     (uid) => {
-      const s = new Set(selectedUserIds);
-      if (s.has(uid)) {
-        s.delete(uid);
-        setCompletedMap((m) => {
-          const clone = { ...m };
-          delete clone[uid];
-          return clone;
-        });
-      } else {
-        s.add(uid);
-        setCompletedMap((m) => ({ ...m, [uid]: !!m[uid] }));
-      }
-      setSelectedUserIds(s);
+      setSelectedUserIds((prev) => {
+        const s = new Set(prev);
+        if (s.has(uid)) {
+          s.delete(uid);
+          setCompletedMap((m) => {
+            const clone = { ...m };
+            delete clone[uid];
+            return clone;
+          });
+        } else {
+          s.add(uid);
+          setCompletedMap((m) => ({ ...m, [uid]: !!m[uid] }));
+        }
+        return s;
+      });
       setSelectAllChecked(false);
     },
-    [selectedUserIds]
+    []
   );
 
   // toggle completion flag for assigned user
@@ -161,18 +164,20 @@ export default function useEditTask(id) {
       setCompletedMap({});
       setSelectAllChecked(false);
     } else {
-      const ids = new Set(selectedUserIds);
-      const comp = { ...completedMap };
-      filtered.forEach((u) => {
-        const uid = u._id || u.id;
-        ids.add(uid);
-        if (comp[uid] === undefined) comp[uid] = false;
+      setSelectedUserIds((prev) => {
+        const ids = new Set(prev);
+        const comp = { ...completedMap };
+        filtered.forEach((u) => {
+          const uid = u._id || u.id;
+          ids.add(uid);
+          if (comp[uid] === undefined) comp[uid] = false;
+        });
+        setCompletedMap(comp);
+        return ids;
       });
-      setSelectedUserIds(ids);
-      setCompletedMap(comp);
       setSelectAllChecked(true);
     }
-  }, [filtered, selectAllChecked, selectedUserIds, completedMap]);
+  }, [filtered, selectAllChecked, completedMap]);
 
   // file handlers
   const onFileChange = useCallback((e) => {
@@ -203,10 +208,6 @@ export default function useEditTask(id) {
       throw new Error("Title required");
     }
 
-    if (selectedUserIds.size === 0) {
-      // caller should confirm; we simply proceed here
-    }
-
     try {
       setSaving(true);
       const fd = new FormData();
@@ -227,11 +228,9 @@ export default function useEditTask(id) {
       }
       if (removeExistingFile) fd.append("removeFile", "true");
 
-      const res = await api.put(`/tasks/${id}`, fd, {
-        // let browser set Content-Type with boundary
-      });
+      const data = await taskService.updateTask(id, fd);
 
-      return res;
+      return data;
     } catch (err) {
       console.error("useEditTask submit failed", err);
       setError(

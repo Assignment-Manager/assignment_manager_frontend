@@ -1,6 +1,6 @@
 // src/hooks/useTasks.js
 import { useCallback, useEffect, useRef, useState } from "react";
-import api from "../api/axios";
+import taskService from "../api/services/task.service";
 import { toast } from "react-hot-toast";
 import {
   normalizeTask,
@@ -40,12 +40,11 @@ export default function useTasks(user) {
   const fetchTasks = useCallback(
     async (signal = undefined) => {
       try {
-        const res = await api.get("/tasks/me", {
+        const data = await taskService.getMyTasks({
           ...(signal ? { signal } : {}),
-          params: { _: Date.now() },
         });
         if (!mountedRef.current) return;
-        const serverTasks = res?.data?.tasks || [];
+        const serverTasks = data?.tasks || [];
         const normalized = serverTasks.map((r) =>
           normalizeTask(r, getCurrentUserId())
         );
@@ -113,8 +112,7 @@ export default function useTasks(user) {
       const fd = new FormData();
       fd.append("file", file);
 
-      const res = await api.post(`/tasks/${taskId}/submit`, fd, {
-        headers: { "Content-Type": "multipart/form-data" },
+      const data = await taskService.submitSolution(taskId, fd, {
         onUploadProgress: (progressEvent) => {
           if (!progressEvent?.total) return;
           const percent = Math.round(
@@ -127,8 +125,8 @@ export default function useTasks(user) {
         },
       });
 
-      if (res?.data?.task) {
-        const normalizedTask = normalizeTask(res.data.task, getCurrentUserId());
+      if (data?.task) {
+        const normalizedTask = normalizeTask(data.task, getCurrentUserId());
         setTasks((prev) =>
           prev.map((t) =>
             t._id === normalizedTask._id ? { ...t, ...normalizedTask } : t

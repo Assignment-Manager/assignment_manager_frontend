@@ -1,7 +1,6 @@
-// src/pages/TaskDetails.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import api from "../api/axios";
+import taskService from "../api/services/task.service";
 import useAuth from "../hooks/useAuth";
 
 function fmt(date) {
@@ -42,8 +41,8 @@ export default function TaskDetails() {
       setError("");
       try {
         setLoading(true);
-        const res = await api.get(`/tasks/${id}`);
-        const t = res.data.task || res.data || null;
+        const data = await taskService.getTaskById(id);
+        const t = data.task || data || null;
         if (!t) throw new Error("Task not found");
 
         const assigned = Array.isArray(t.assignedTo) ? t.assignedTo : [];

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@theme {
+:root {
   --color-primary-50: var(--color-indigo-50);
   --color-primary-100: var(--color-indigo-100);
   --color-primary-200: var(--color-indigo-200);
@@ -16,56 +16,154 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-800 font-sans antialiased;
+    background-color: var(--color-slate-50);
+    color: var(--color-slate-800);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
 @layer utilities {
   .glass {
-    @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-sm;
+    background-color: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   }
+
   .glass-card {
-    @apply bg-white/80 backdrop-blur-lg border border-slate-200/60 shadow-xl shadow-slate-200/40 rounded-2xl;
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(203, 213, 225, 0.6);
+    box-shadow: 0 20px 25px -5px rgba(226, 232, 240, 0.4), 0 10px 10px -5px rgba(226, 232, 240, 0.4);
+    border-radius: 1rem;
   }
+
   .btn-primary {
-    @apply inline-flex items-center justify-center px-4 py-2 font-medium text-white transition-all duration-200 ease-in-out rounded-xl bg-primary-600 hover:bg-primary-700 hover:shadow-lg hover:shadow-primary-500/30 hover:-translate-y-0.5 active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    font-weight: 500;
+    color: white;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 0.75rem;
+    background-color: var(--color-primary-600);
+    border: none;
+    cursor: pointer;
   }
+
+  .btn-primary:hover {
+    background-color: var(--color-primary-700);
+    transform: translateY(-0.125rem);
+    box-shadow: 0 10px 15px -3px rgba(var(--color-primary-500), 0.3);
+  }
+
+  /* Note: shadow-primary-500/30 in Tailwind is complex in standard CSS without JS/PostCSS variables. 
+     I'll use a direct color for the shadow to keep it standard. */
+  .btn-primary:hover {
+    box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-primary:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px white, 0 0 0 4px var(--color-primary-500);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   .btn-secondary {
-    @apply inline-flex items-center justify-center px-4 py-2 font-medium transition-all duration-200 ease-in-out rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:text-slate-900 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    font-weight: 500;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 0.75rem;
+    background-color: white;
+    color: var(--color-slate-700);
+    border: 1px solid var(--color-slate-200);
+    cursor: pointer;
   }
+
+  .btn-secondary:hover {
+    background-color: var(--color-slate-50);
+    color: var(--color-slate-900);
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  }
+
   .btn-danger {
-    @apply inline-flex items-center justify-center px-4 py-2 font-medium text-white transition-all duration-200 ease-in-out rounded-xl bg-red-500 hover:bg-red-600 hover:shadow-lg hover:shadow-red-500/30 hover:-translate-y-0.5 active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    font-weight: 500;
+    color: white;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 0.75rem;
+    background-color: var(--color-red-500);
+    border: none;
+    cursor: pointer;
   }
+
+  .btn-danger:hover {
+    background-color: var(--color-red-600);
+    transform: translateY(-0.125rem);
+    box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.3);
+  }
+
   .input-field {
-    @apply block w-full px-4 py-3 rounded-xl border border-slate-200 bg-white/60 focus:bg-white focus:border-primary-500 focus:ring-primary-500 sm:text-sm transition-all duration-200 outline-none focus:ring-2 focus:ring-offset-0;
+    display: block;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-slate-200);
+    background-color: rgba(255, 255, 255, 0.6);
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .input-field:focus {
+    background-color: white;
+    border-color: var(--color-primary-500);
+    box-shadow: 0 0 0 2px var(--color-primary-500);
   }
 }
 
-/* Hide scrollbar but allow scrolling (works across modern browsers) */
+/* Hide scrollbar but allow scrolling */
 .hide-scrollbar {
-    -ms-overflow-style: none;
-    /* IE and Edge */
-    scrollbar-width: none;
-    /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-/* WebKit browsers (Chrome, Safari, newer Edge) */
 .hide-scrollbar::-webkit-scrollbar {
-    display: none;
+  display: none;
 }
-@keyframes fadeInScale {
-    from {
-        opacity: 0;
-        transform: scale(.98);
-    }
 
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .animate-fade-in {
-    animation-name: fadeInScale;
-    animation-timing-function: cubic-bezier(.2, .9, .2, 1);
+  animation-name: fadeInScale;
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.2, 1);
+  animation-fill-mode: forwards;
 }

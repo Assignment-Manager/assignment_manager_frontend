@@ -1,7 +1,6 @@
-// src/pages/ForgotPassword.jsx
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import api from "../api/axios";
+import authService from "../api/services/auth.service";
 import { toast } from "react-hot-toast";
 
 export default function ForgotPassword() {
@@ -20,8 +19,7 @@ export default function ForgotPassword() {
 
     try {
       setLoading(true);
-      // Adjust endpoint if your backend uses a different route
-      await api.post("/auth/forgot-password", { email });
+      await authService.forgotPassword(email);
 
       toast.success(
         "If that email exists, we sent password reset instructions. Check your inbox."

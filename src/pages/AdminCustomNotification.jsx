@@ -1,7 +1,8 @@
-// src/pages/AdminCustomNotification.jsx
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../api/axios";
+import authService from "../api/services/auth.service";
+import taskService from "../api/services/task.service";
+import notificationService from "../api/services/notification.service";
 import useAuth from "../hooks/useAuth";
 import ConfirmModal from "../components/ConfirmModal";
 import { toast } from "react-hot-toast";
@@ -69,9 +70,9 @@ export default function AdminCustomNotification() {
       try {
         setLoadingUsers(true);
         setUsersErr("");
-        const res = await api.get("/auth/all-user");
+        const data = await authService.getAllUsers();
         if (!mounted) return;
-        setUsers(res.data?.users ?? []);
+        setUsers(data?.users ?? []);
       } catch (err) {
         console.error("Failed to load users", err);
         setUsersErr(err?.response?.data?.message || "Failed to load users");
@@ -93,9 +94,9 @@ export default function AdminCustomNotification() {
       try {
         setLoadingTasks(true);
         setTasksErr("");
-        const res = await api.get("/tasks");
+        const data = await taskService.getAllTasks();
         if (!mounted) return;
-        setTasks(res.data?.tasks ?? []);
+        setTasks(data?.tasks ?? []);
       } catch (err) {
         console.error("Failed to load tasks", err);
         setTasksErr(err?.response?.data?.message || "Failed to load tasks");
@@ -197,7 +198,7 @@ export default function AdminCustomNotification() {
 
     try {
       setSending(true);
-      await api.post("/notifications/create-and-send", payload);
+      await notificationService.createAndSend(payload);
       toast.success("Notification sent successfully.");
       setTimeout(() => clearForm(), 900);
     } catch (err) {

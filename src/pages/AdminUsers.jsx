@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api from "../api/axios";
+import authService from "../api/services/auth.service";
 import { toast } from "react-hot-toast";
 import ConfirmModal from "../components/ConfirmModal";
 
@@ -15,9 +15,9 @@ export default function AdminUsers() {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const res = await api.get("/auth/all-user");
-      setUsers(res.data.users || []);
-      setTotal(res.data.total || res.data.users?.length || 0);
+      const data = await authService.getAllUsers();
+      setUsers(data.users || []);
+      setTotal(data.total || data.users?.length || 0);
     } catch (err) {
       console.error("Failed to fetch users", err);
       setError("Failed to fetch users");
@@ -35,10 +35,8 @@ export default function AdminUsers() {
     setConfirmState({ isOpen: false, userId: null });
     if (!userId) return;
     try {
-      // Don't set global loading true if you still want to see the table,
-      // but if you do, UI will hide table. Let's just use toast promises or standard loading.
       toast.loading("Deleting user...", { id: `delete-${userId}` });
-      await api.delete(`/auth/delete-user/${userId}`);
+      await authService.deleteUser(userId);
       toast.success("User deleted successfully!", { id: `delete-${userId}` });
       setUsers((prev) => prev.filter((u) => u._id !== userId));
       setTotal((prev) => prev - 1);

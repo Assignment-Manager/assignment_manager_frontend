@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
 import { requestAndSaveToken } from "../firebase";
+import fcmService from "../api/services/fcm.service";
 import { toast } from "react-hot-toast";
 
 export default function Login() {
@@ -49,35 +50,15 @@ export default function Login() {
       // -------------------------
       // SEND ANY QUEUED FCM TOKEN (background, non-blocking)
       // -------------------------
-      const API_BASE = "https://assignmentmanager.duckdns.org".replace(
-        /\/+$/,
-        ""
-      );
       const pending = localStorage.getItem("fcm_pending");
 
       if (pending) {
         // fire-and-forget async IIFE
         (async () => {
           try {
-            const authToken = localStorage.getItem("token");
-            if (!authToken) {
-              console.warn("No auth token to send pending FCM token.");
-              return;
-            }
-            const sendRes = await fetch(`${API_BASE}/api/fcm/token`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${authToken}`,
-              },
-              body: JSON.stringify({ token: pending }),
-            });
-            if (sendRes.ok) {
-              localStorage.removeItem("fcm_pending");
-              console.log("Pending FCM token sent.");
-            } else {
-              console.warn("Failed to send pending FCM token:", sendRes.status);
-            }
+            await fcmService.saveToken(pending);
+            localStorage.removeItem("fcm_pending");
+            console.log("Pending FCM token sent.");
           } catch (err) {
             console.error("Error sending pending FCM token (background):", err);
           }

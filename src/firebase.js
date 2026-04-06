@@ -1,6 +1,6 @@
-// src/firebase.js
 import { initializeApp } from "firebase/app";
 import { getMessaging, getToken, onMessage } from "firebase/messaging";
+import fcmService from "./api/services/fcm.service";
 
 const firebaseConfig = {
   apiKey:
@@ -37,36 +37,10 @@ export const requestAndSaveToken = async (onTokenSaved) => {
       console.warn(
         "No auth token found in localStorage — not posting FCM token to backend."
       );
-      // Optionally return token so caller may store it or queue the request
       return currentToken;
     }
 
-    // const API_BASE = "https://assignmentmanager.duckdns.org";
-    const API_BASE = "http://localhost:5000";
-    const apiBaseNoSlash = API_BASE.replace(/\/+$/, "");
-
-    const res = await fetch(`${apiBaseNoSlash}/api/fcm/token`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiToken}`,
-      },
-      body: JSON.stringify({ token: currentToken }),
-    });
-
-    const text = await res.text().catch(() => null);
-    let data;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch {
-      data = text;
-    }
-
-
-    if (!res.ok) {
-      console.error("Failed to save FCM token to backend", res.status, data);
-      return currentToken;
-    }
+    await fcmService.saveToken(currentToken);
 
     if (onTokenSaved) onTokenSaved(currentToken);
     return currentToken;

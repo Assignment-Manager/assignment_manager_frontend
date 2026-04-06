@@ -1,7 +1,6 @@
-// src/pages/AdminTasks.jsx
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import api from "../api/axios";
+import taskService from "../api/services/task.service";
 import NotificationBell from "../components/NotificationBell";
 import useAuth from "../hooks/useAuth";
 import ConfirmModal from "../components/ConfirmModal";
@@ -23,8 +22,8 @@ export default function AdminTasks() {
   const fetchTasks = async () => {
     try {
       setLoading(true);
-      const res = await api.get("/tasks"); // expects { tasks: [...] }
-      setTasks(res.data.tasks || []);
+      const data = await taskService.getAllTasks();
+      setTasks(data.tasks || []);
     } catch (err) {
       console.error("Failed to fetch admin tasks", err);
       toast.error("Failed to fetch tasks");
@@ -88,7 +87,7 @@ export default function AdminTasks() {
     setDeleting((s) => ({ ...s, [task._id]: true }));
 
     try {
-      await api.delete(`/tasks/${task._id}`);
+      await taskService.deleteTask(task._id);
       setTasks((prev) => prev.filter((t) => t._id !== task._id));
       toast.success(`Task "${task.title}" deleted.`);
     } catch (err) {

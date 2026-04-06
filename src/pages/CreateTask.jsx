@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../api/axios";
+import authService from "../api/services/auth.service";
+import taskService from "../api/services/task.service";
 import useAuth from "../hooks/useAuth";
 import { toast } from "react-hot-toast";
 
@@ -23,71 +24,16 @@ export default function CreateTask() {
   const fileRef = useRef(null);
 
   // Fetch users on mount
-  // inside CreateTask useEffect -> replace fetchUsers with this:
   useEffect(() => {
     const fetchUsers = async () => {
       try {
         setUsersLoading(true);
-
-        const token = localStorage.getItem("token"); // or however you store it
-        const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
-        // const res = await api.get("/auth/all-user", { headers, withCredentials: true });
-        const res = await api.get("/auth/all-user", { headers });
-
-        // Try to parse common shapes: { users: [...] } or direct array
-        let payload = [];
-        if (Array.isArray(res.data?.users)) payload = res.data.users;
-        else if (Array.isArray(res.data)) payload = res.data;
-        else if (Array.isArray(res.data?.data)) payload = res.data.data; // defensive
-
-        // Fallback: if server returned an object with one user (not array), push it
-        if (
-          !Array.isArray(payload) &&
-          res.data &&
-          typeof res.data === "object"
-        ) {
-          // nothing to do
-        }
-
-        if (!Array.isArray(payload)) {
-          console.warn(
-            "fetchUsers: response did not contain expected array, raw:",
-            res.data
-          );
-          setUsers([]);
-        } else {
-          setUsers(payload);
-        }
+        const data = await authService.getAllUsers();
+        setUsers(data.users || []);
       } catch (err) {
-        // More verbose logging for debugging
         console.error("fetchUsers failed:", err);
-
-        // If axios error, print its response
-        if (err?.response) {
-          console.error("fetchUsers axios error response:", {
-            status: err.response.status,
-            data: err.response.data,
-            headers: err.response.headers,
-          });
-          toast.error(
-            `Failed loading users: ${err.response.status} ${
-              err.response.data?.message || ""
-            }`
-          );
-        } else if (err?.request) {
-          console.error(
-            "fetchUsers no response (possible CORS / network):",
-            err.request
-          );
-          toast.error(
-            "Failed loading users: no response from server (CORS / network?)"
-          );
-        } else {
-          toast.error("Failed loading users: " + (err.message || String(err)));
-        }
-
-        setUsers([]); // keep state as array
+        toast.error("Failed to load users");
+        setUsers([]);
       } finally {
         setUsersLoading(false);
       }
@@ -177,9 +123,7 @@ export default function CreateTask() {
       const assignedArray = Array.from(selectedUserIds);
       fd.append("assignedTo", JSON.stringify(assignedArray));
 
-      await api.post("/tasks", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      await taskService.createTask(fd);
 
       toast.success("Task created");
       navigate("/admin/tasks");

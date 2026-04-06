@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../api/axios";
+import authService from "../api/services/auth.service";
 import useAuth from "../hooks/useAuth";
 import { toast } from "react-hot-toast";
 
@@ -40,7 +40,7 @@ export default function CreateUser() {
 
     try {
       setLoading(true);
-      await api.post("/auth/add-user", data);
+      await authService.createUserByAdmin(data);
       toast.success("User created");
       navigate("/admin/tasks");
     } catch (err) {

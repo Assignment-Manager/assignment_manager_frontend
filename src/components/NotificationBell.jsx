@@ -1,7 +1,6 @@
-// src/components/NotificationBell.jsx
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../api/axios";
+import notificationService from "../api/services/notification.service";
 import useAuth from "../hooks/useAuth";
 import { toast } from "react-hot-toast";
 
@@ -20,9 +19,9 @@ export default function NotificationBell() {
   const fetchNotifications = async (isPolling = false) => {
     try {
       if (!isPolling) setLoading(true);
-      const res = await api.get("/notifications");
-      const currentUnread = res.data.unreadCount || 0;
-      const currentItems = res.data.notifications || [];
+      const data = await notificationService.getNotifications();
+      const currentUnread = data.unreadCount || 0;
+      const currentItems = data.notifications || [];
 
       setUnread(currentUnread);
       setItems(currentItems);
@@ -104,7 +103,7 @@ export default function NotificationBell() {
 
   const markRead = async (id) => {
     try {
-      await api.patch(`/notifications/${id}/read`);
+      await notificationService.markAsRead(id);
       await fetchNotifications();
     } catch (err) {
       console.error("Failed to mark read", err);
@@ -114,7 +113,7 @@ export default function NotificationBell() {
   const deleteNotification = async (e, id) => {
     e.stopPropagation(); // prevent clicking the notification body
     try {
-      await api.delete(`/notifications/${id}`);
+      await notificationService.deleteNotification(id);
       await fetchNotifications();
     } catch (err) {
       console.error("Failed to delete notification", err);
@@ -123,7 +122,7 @@ export default function NotificationBell() {
 
   const markAllRead = async () => {
     try {
-      await api.patch("/notifications/mark-all-read");
+      await notificationService.markAllRead();
       await fetchNotifications();
     } catch (err) {
       console.error("Failed to mark all read", err);
@@ -136,7 +135,7 @@ export default function NotificationBell() {
     try {
       // mark as read first
       if (!notif.isRead) {
-        await api.patch(`/notifications/${notif._id}/read`);
+        await notificationService.markAsRead(notif._id);
       }
       // refresh local list (optional)
       await fetchNotifications();

@@ -1,7 +1,6 @@
-// src/pages/ResetPassword.jsx
 import React, { useState, useMemo } from "react";
 import { useNavigate, useParams, useLocation, Link } from "react-router-dom";
-import api from "../api/axios";
+import authService from "../api/services/auth.service";
 import { toast } from "react-hot-toast";
 
 export default function ResetPassword() {
@@ -41,7 +40,7 @@ export default function ResetPassword() {
 
     try {
       setLoading(true);
-      await api.post("/auth/reset-password", { token, password });
+      await authService.resetPassword(token, password);
       toast.success("Password reset successful. Please log in with your new password.");
       navigate("/login");
     } catch (err) {
